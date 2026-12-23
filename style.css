@@ -250,3 +250,26 @@ button:focus-visible,select:focus-visible{outline:3px solid #f38c43;outline-offs
   .play-caption span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.effect-chip,#cutin{animation:none}}
+
+/* v29: tutorial, glossary, first-screen hints */
+#app{position:relative}
+.guide-hint{position:absolute;z-index:8;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:min(94%,860px);padding:8px 10px;background:#fffbe9;border:1px solid #d8bd55;border-radius:10px;box-shadow:0 8px 24px #10254133;font-size:14px;line-height:1.4}
+.guide-hint span{flex:1}
+.guide-hint button{white-space:nowrap;padding:4px 10px}
+.tutorial h2{font-size:22px;margin:8px 0}
+.tutorial p{line-height:1.65}
+.tutorial-dots{display:flex;gap:6px}
+.tutorial-dots i{width:28px;height:5px;border-radius:99px;background:#d5ded7}
+.tutorial-dots i.on{background:#11645b}
+.guide section{margin:0 0 14px}
+.guide h3{margin:0 0 6px;color:#0d4f47}
+.guide dl{display:grid;grid-template-columns:8.5em 1fr;gap:5px 10px;margin:0}
+.guide dt{font-weight:800}
+.guide dd{margin:0;line-height:1.5}
+.guide ul{margin:0;padding-left:1.2em;line-height:1.7}
+@container(max-width:640px){
+  .guide-hint{align-items:stretch;flex-wrap:wrap}
+  .guide-hint span{flex-basis:100%}
+  .guide dl{grid-template-columns:1fr}
+  .guide dt{margin-top:5px}
+}
