@@ -291,6 +291,31 @@
     const jump=shoot?Math.sin(Math.PI*clamp(f/(dunk?.78:.5),0,1))*elevation:0;
     const prepared=m.drive?0:.22;
     const raised=setting?prepared*smooth(f):shoot?mix(prepared,1,smooth(f/.25))*(1-smooth((f-.25)/.53)):0;
+    // Play traces: pass lane, drive/cut path, and the screen point.
+    if(!m.paused){
+      c.save();c.setLineDash([7,6]);c.lineCap='round';
+      if(pass&&sender&&receiver){
+        c.strokeStyle='rgba(255,244,190,.75)';c.lineWidth=2.4*scale;
+        c.beginPath();c.moveTo(sender.x,sender.y-18*vertical);
+        c.quadraticCurveTo((sender.x+receiver.x)/2,Math.min(sender.y,receiver.y)-42*vertical,receiver.x,receiver.y-18*vertical);c.stroke();
+      }
+      if((driving||m.system==='cut')&&receiver){
+        c.strokeStyle=m.system==='cut'?'rgba(126,231,211,.8)':'rgba(255,177,92,.8)';c.lineWidth=3*scale;
+        c.beginPath();c.moveTo(receiver.x-face*34*scale,receiver.y+3);
+        c.quadraticCurveTo(receiver.x+face*12*scale,receiver.y-8*vertical,rim.x-face*12*scale,rim.y+24*vertical);c.stroke();
+      }
+      if(m.system==='screen'&&Number.isInteger(m.screener)){
+        const screener=get(m.screener);
+        if(screener){
+          c.setLineDash([]);
+          c.strokeStyle='rgba(220,244,111,.95)';c.lineWidth=3*scale;
+          c.beginPath();c.ellipse(screener.x,screener.y+2,19*scale,6*scale,0,0,Math.PI*2);c.stroke();
+          c.fillStyle='#dcf46f';c.font='bold '+(11*scale)+'px sans-serif';c.textAlign='center';
+          c.fillText('SCREEN',screener.x,screener.y-48*vertical);
+        }
+      }
+      c.restore();
+    }
     for(const o of all){
       const shooting=o===receiver&&(shoot||setting);
       const contest=!o.offense&&o.i===finish&&shoot?Math.sin(Math.PI*clamp((f-.13)/.56,0,1))*8:0;
@@ -298,6 +323,32 @@
       c.save();c.translate(o.x,o.y);c.scale(1,aspect);c.translate(-o.x,-o.y);
       jersey(c,o.p,o.x,o.y-Math.max(shooting?jump:0,blockLift,boardLift),o.home,o.offense,o.p.id===m.selected,o.p.id===m.mark,o===carrier,o.gait,o.offense?face:-face,o.energy,Math.max(shooting?raised:0,blockLift/13,boardLift/11),scale,o.motion,Math.max(shooting?jump:0,blockLift,boardLift));
       c.restore();
+    }
+    // Activated skills/tactics: ring, rising sparks, and a short label on the player.
+    if(!m.paused&&Array.isArray(m.effects)){
+      const shown=new Set();
+      for(const e of m.effects.slice(0,4)){
+        const o=all.find(x=>x.p.id===e.playerId);
+        if(!o||shown.has(o.p.id))continue;
+        shown.add(o.p.id);
+        const color=e.team==='home'?'#dcf46f':'#ff9d76',pulse=1+Math.sin(s.t*.018)*.12;
+        c.save();c.translate(o.x,o.y);c.scale(1,aspect);c.translate(-o.x,-o.y);
+        c.strokeStyle=color;c.lineWidth=(e.major?3.4:2.4)*scale;
+        c.beginPath();c.ellipse(o.x,o.y+2,18*scale*pulse,5.5*scale*pulse,0,0,Math.PI*2);c.stroke();
+        c.strokeStyle=color+'99';c.lineWidth=1.4*scale;
+        for(let i=0;i<5;i++){
+          const a=-Math.PI/2+(i-2)*.48,rr=(15+((s.t*.045+i*7)%13))*scale;
+          line(c,[[o.x+Math.cos(a)*rr*.72,o.y-8*vertical+Math.sin(a)*rr*.55],[o.x+Math.cos(a)*rr,o.y-8*vertical+Math.sin(a)*rr*.8]],color,1.5*scale);
+        }
+        const label=e.name+(e.delta==null?'':' '+(e.delta>0?'＋':'−')+Math.abs(e.delta));
+        c.font='bold '+(11.5*scale)+'px sans-serif';c.textAlign='center';
+        const tw=c.measureText(label).width+14,yy=clamp(o.y-54*vertical,14,H-14),xx=clamp(o.x,tw/2,W-tw/2);
+        c.fillStyle=e.team==='home'?'rgba(13,64,58,.94)':'rgba(94,35,25,.94)';
+        c.beginPath();c.roundRect(xx-tw/2,yy-10*scale,tw,20*scale,6*scale);c.fill();
+        c.strokeStyle=color;c.lineWidth=1.2*scale;c.stroke();
+        c.fillStyle='#fffbe9';c.fillText(label,xx,yy+4*scale);
+        c.restore();
+      }
     }
     const hand=o=>({x:o.x+face*9*scale,y:o.y-19*vertical});
     const dribble=(o,weight)=>{const q=hand(o);q.y+=weight*Math.abs(Math.sin(o.gait*1.45))*17*vertical;return q};

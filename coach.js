@@ -57,7 +57,7 @@ function readGame(){
 }
 function applyDefense(i){
  const m=s.match;if(!m)return;
- m.def=i;closeDialog();save();render();toast('守備を変更しました');
+ m.def=i;if(!m.shotReleased)m.shotPreview=null;closeDialog();save();render();toast('守備を変更しました');
 }
 function filmAdvice(a){
  if(!a)return '';

@@ -52,9 +52,9 @@ function road27(index=-1){
 }
 function mark27(id){if(!s.match)return;s.match.mark=id;save();closeDialog();render();toast('重点マークを設定。ほかの選手が空きやすくなります')}
 function signature27(m,p,h,d,effect){
- if(m.homeBall){scoutBonus27(m,p,effect);if(d.star27===1&&m.atRim)effect('不動の壁',-.055);return}
- scoutBonus27(m,p,effect);const i=p.star27;if(i!=null&&[m.fastBreak||m.atRim,m.atRim,m.long,m.fastBreak,m.system==='second',m.long,m.system==='iso'||m.clock<60][i])effect(elite[i][6],.055);
- if(h.star27===5&&p!==h)effect('盤上の指揮者',.045)
+ if(m.homeBall){scoutBonus27(m,p,effect);if(d.star27===1&&m.atRim)effect('不動の壁',-.055,{playerId:d.id,playerName:d.last,team:'away',kind:'エース技',at:'drive',major:true});return}
+ scoutBonus27(m,p,effect);const i=p.star27;if(i!=null&&[m.fastBreak||m.atRim,m.atRim,m.long,m.fastBreak,m.system==='second',m.long,m.system==='iso'||m.clock<60][i])effect(elite[i][6],.055,{playerId:p.id,playerName:p.last,team:'away',kind:'エース技',at:m.long?'shoot':'drive',major:true});
+ if(h.star27===5&&p!==h)effect('盤上の指揮者',.045,{playerId:h.id,playerName:h.last,team:'away',kind:'エース技',at:'pass',major:true})
 }
 const counter27=[2,1,2,0,2,0,0];
 const drill27=['速攻の帰陣','外への展開','外角の密着守備','プレス回避','ボックスアウト','パスコース封鎖','ヘルプ守備'];
@@ -64,10 +64,11 @@ function study27(i){
 }
 function scoutBonus27(m,p,effect){
  const i=m.counter27;if(i==null)return;
+ const meta={playerName:'北陵',team:'home',kind:'相手対策'};
  if(m.homeBall){
- if(i===1&&m.long)effect(drill27[i],.06);
- if(i===3&&m.system==='swing')effect(drill27[i],.045);
- }else if((i===0&&m.fastBreak)||(i===2&&m.long)||(i===4&&m.system==='second')||(i===5&&m.system==='swing')||(i===6&&p.star27===6))effect(drill27[i],-.085)
+ if(i===1&&m.long)effect(drill27[i],.06,{...meta,at:'shoot'});
+ if(i===3&&m.system==='swing')effect(drill27[i],.045,{...meta,at:'pass'});
+ }else if((i===0&&m.fastBreak)||(i===2&&m.long)||(i===4&&m.system==='second')||(i===5&&m.system==='swing')||(i===6&&p.star27===6))effect(drill27[i],-.085,{...meta,at:m.long?'shoot':'drive'})
 }
 function coronation27(){
  const r=s.records[0],best=[...r.rows].sort((a,b)=>(b.pts+2*b.ast+b.reb+2*b.blk+2*b.stl)-(a.pts+2*a.ast+a.reb+2*a.blk+2*a.stl))[0],p=person(best.id);

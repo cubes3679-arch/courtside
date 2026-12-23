@@ -41,12 +41,13 @@ function goalResults(){
   dialog('目標達成',record.goals.map(x=>'<p class="goal-win">'+x+'</p>').join(''));
 }
 function signatureSkills(m,p,h,defender,effect){
-  if(m.long)effect('遠距離砲',.03*p.badges[12]);
-  if(h!==p)effect('司令塔',.03*h.badges[13]);
-  if(!m.long)effect('ゴール下の番人',-.03*defender.badges[14]);
-  if(m.boardCarrier)effect('セカンドチャンス',.05*p.badges[15]);
-  if(m.energy[p.id]<=40)effect('タフショット',.04*p.badges[16]);
-  if(m.starters&&!m.starters.includes(p.id))effect('切り札',.03*p.badges[17]);
+  const skill=(player,at='shoot')=>({playerId:player.id,playerName:player.last,kind:'スキル',at});
+  if(m.long)effect('遠距離砲',.03*p.badges[12],skill(p));
+  if(h!==p)effect('司令塔',.03*h.badges[13],skill(h,'pass'));
+  if(!m.long)effect('ゴール下の番人',-.03*defender.badges[14],{...skill(defender),team:m.homeBall?'away':'home'});
+  if(m.boardCarrier)effect('セカンドチャンス',.05*p.badges[15],skill(p));
+  if(m.energy[p.id]<=40)effect('タフショット',.04*p.badges[16],skill(p));
+  if(m.starters&&!m.starters.includes(p.id))effect('切り札',.03*p.badges[17],skill(p));
 }
 const calls=[
   ['一点突破','自校のシュート3本に＋12pt。打った選手は体力を追加で6消費。'],
@@ -71,12 +72,13 @@ function useCall(kind){
   if(kind===2){
     for(const id of m.on)m.energy[id]=Math.min(100,m.energy[id]+18);
   }else m.clutch={kind,left:3};
+  if(!m.shotReleased)m.shotPreview=null;
   closeDialog();save();render();toast(calls[kind][0]+' 発動！');
 }
 function callEffect(m,effect){
   const c=m.clutch;
   if(!c||m.homeBall!==(c.kind===0))return;
-  effect(calls[c.kind][0],c.kind===0?.12:-.10);
+  effect(calls[c.kind][0],c.kind===0?.12:-.10,{playerName:'北陵',team:'home',kind:'勝負手',at:'shoot',major:true});
   m.callOnShot=true;
 }
 function chargeCall(m,p){

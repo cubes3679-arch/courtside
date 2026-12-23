@@ -210,3 +210,43 @@ button:focus-visible,select:focus-visible{outline:3px solid #f38c43;outline-offs
 .pause-panel{padding:12px;text-align:center}.pause-panel strong{font-size:22px}.pause-panel .actions{justify-content:center}
 @media(hover:hover){.board-table tbody tr:not(.board-current):hover{background:#e0f3f1;color:#143849}}
 .room25,.pair25{font-size:clamp(13px,1.65vw,17px);line-height:1.4}.roomnav{display:flex;gap:3px;margin:4px 0 9px}.roomnav button{flex:auto;white-space:nowrap}.room25 button,.pair25 button{padding:6px 8px;font-size:inherit;margin:2px}.pair25{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair25 section{background:#eff5f4;border-radius:10px;padding:10px}.pair25 p,.room25 p{margin:6px 0}.pair25 b{color:#126155}.portrait{display:flex;gap:6px;align-items:center;text-align:left;padding:1px 5px;background:#edf6f5;border:0;line-height:1.2}.portrait small{display:block;color:#14665e;font-size:12px}.portrait strong{font-size:16px}
+
+/* v28: activated skills, play traces, and a simpler match bar */
+.courtwrap{overflow:hidden}
+#effect-feed{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;flex-wrap:wrap;gap:5px;max-width:min(78%,760px);pointer-events:none}
+.effect-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;color:#fffbe9;background:rgba(13,64,58,.92);border:1px solid #dcf46f;box-shadow:0 3px 10px #0006;font-size:clamp(11px,1.45cqh,14px);font-weight:700;line-height:1.25;animation:effect-in .22s ease-out both}
+.effect-chip.away{background:rgba(94,35,25,.92);border-color:#ff9d76}
+.effect-chip small{color:#dcf46f;font-size:.78em;font-weight:800}
+.effect-chip.away small{color:#ffc4a8}
+.effect-chip em{font-style:normal;color:#dcf46f}
+.effect-chip.away em{color:#ffc4a8}
+.effect-chip.major{box-shadow:0 0 0 2px #fff3,0 5px 16px #0008}
+@keyframes effect-in{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+#cutin{position:absolute;z-index:4;left:50%;top:16%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;min-width:min(72%,430px);padding:9px 16px 9px 9px;color:#fffbe9;background:linear-gradient(100deg,rgba(8,45,43,.96),rgba(18,86,76,.88));border:1px solid #dcf46f;border-radius:14px;box-shadow:0 12px 34px #0009;pointer-events:none;animation:cutin-in .28s ease-out both}
+#cutin.away{background:linear-gradient(100deg,rgba(76,27,20,.96),rgba(128,48,31,.88));border-color:#ff9d76}
+#cutin[hidden]{display:none}
+#cutin .art27{border-radius:10px}
+#cutin small{display:block;color:#dcf46f;font-weight:900;letter-spacing:.12em}
+#cutin.away small{color:#ffc4a8}
+#cutin strong{display:block;font-size:clamp(20px,3.4cqh,32px);line-height:1.12}
+#cutin span{font-weight:700;color:#eef7ef}
+@keyframes cutin-in{from{opacity:0;transform:translateX(-58%) skewX(-5deg)}to{opacity:1;transform:translateX(-50%)}}
+#shot-card{z-index:5;min-width:min(88%,560px);padding:6px 14px}
+.play-caption{display:flex;align-items:baseline;gap:12px;min-height:1.6em;padding:2px 4px}
+.play-caption strong{font-size:clamp(14px,1.9cqh,18px)}
+.play-caption span{color:#647482;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app[data-view="試合"] .matchbar{display:flex;gap:6px}
+#app[data-view="試合"] .matchbar .primary{flex:1.35 1 0}
+#app[data-view="試合"] .matchbar button{flex:1 1 0}
+#app[data-view="試合"] .matchbar .speed-control{flex:0 0 auto}
+#app[data-view="試合"] .matchbar>*{min-height:38px}
+.speed-control{display:flex;align-items:center;gap:5px;margin:0;padding:0 6px;background:#fff;border:1px solid #bdc8cf;border-radius:6px;font-weight:700}
+.speed-control select{border:0;background:transparent;font-weight:700}
+@container(max-width:760px){
+  #app[data-view="試合"] .matchbar{flex-wrap:wrap}
+  #app[data-view="試合"] .matchbar>*{flex:1 1 30%}
+  #effect-feed{max-width:96%}
+  #cutin{top:12%;min-width:86%}
+  .play-caption span{display:none}
+}
+@media(prefers-reduced-motion:reduce){.effect-chip,#cutin{animation:none}}

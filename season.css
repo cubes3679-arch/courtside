@@ -45,3 +45,13 @@
 @media(prefers-reduced-motion:no-preference){.title27 h1{animation:cup27 .75s ease-out both}@keyframes cup27{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}}
 
 .hint27 button{padding:4px 7px;font-size:13px}.duel27 p{margin:2px 0}.room25:has(.pair25) .pair25 section p{margin-block:3px}
+
+/* v28: home tools grouped as one team menu */
+.foot26{gap:.7em}
+.team-tools{display:flex;align-items:center;gap:.42em;min-width:0}
+.team-tools>span{color:var(--lime);font-weight:900;font-size:.82em;letter-spacing:.12em;white-space:nowrap}
+.foot26 .foot-status{margin-left:auto;white-space:nowrap}
+@container(max-width:900px){
+  .team-tools>span,.foot26 .foot-status{display:none}
+  .foot26 button{padding:.48em .55em}
+}

@@ -1,7 +1,7 @@
 'use strict';
-const cacheName = 'courtside-shell-v27';
+const cacheName = 'courtside-shell-v28';
 const root = new URL('./', self.location.href);
-const shell = ['./','manifest.webmanifest','icon-192.png','icon-512.png','team.webp','style.css?v=27','names.js','court.js?v=27','layout.js?v=27','playback.js?v=27','install.js?v=27','story.js?v=27','clutch.js?v=27','coach.js?v=27','legacy.js?v=27','season.js?v=27','season.css?v=27','national.js?v=27','faces1.webp','faces2.webp','game.js?v=27','music/practice.mp3','music/game.mp3'];
+const shell = ['./','manifest.webmanifest','icon-192.png','icon-512.png','team.webp','style.css?v=28','names.js','court.js?v=28','layout.js?v=28','playback.js?v=28','install.js?v=28','story.js?v=28','clutch.js?v=28','coach.js?v=28','legacy.js?v=28','season.js?v=28','season.css?v=28','national.js?v=28','faces1.webp','faces2.webp','game.js?v=28','music/practice.mp3','music/game.mp3'];
 const paths = new Set(shell.map(path=>new URL(path,root).href));
 self.addEventListener('install', event=>{
   event.waitUntil((async()=>{

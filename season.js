@@ -12,9 +12,10 @@ function prepDay(type){
 function prepEffect(m,effect){
  const i=m.plan26;if(i==null)return;
  const n=m.ready26[i];if(!n)return;
- if(i===0&&m.homeBall&&['screen','swing'].includes(m.system))effect('連係練習',n*.012);
- if(i===1&&m.homeBall&&m.long)effect('外角練習',n*.01);
- if(i===2&&!m.homeBall&&m.atRim)effect('守備練習',-n*.011)
+ const meta={playerName:'北陵',team:'home',kind:'練習の成果'};
+ if(i===0&&m.homeBall&&['screen','swing'].includes(m.system))effect('連係練習',n*.012,{...meta,at:m.system==='screen'?'screen':'pass'});
+ if(i===1&&m.homeBall&&m.long)effect('外角練習',n*.01,{...meta,at:'shoot'});
+ if(i===2&&!m.homeBall&&m.atRim)effect('守備練習',-n*.011,{...meta,at:'drive'})
 }
 function choose26(i){
  const m=s.match;if(m){if(m.turn||!m.paused)return;m.plan26=i;m.scheme=[1,5,0][i];m.attack=[0,1,0][i];m.def=i===2?2:0;plan();save();render();closeDialog();return}
@@ -72,7 +73,7 @@ function home26(){
  const target=Math.min(stopDay(7),...Array.from({length:7},(_,i)=>s.day+i+1).filter(bonus));
  const form=s.roster.filter(x=>x.fat>=45).length;
  const dates=Array.from({length:7},(_,i)=>{const d=s.day+i,v=s.calendar.find(x=>x.d===d),story=chapters.find(x=>x[0]===d);return '<div class="'+(!i?'today26':v?'game26':'')+'"><small>'+dayName(d)+'</small><b>'+date(d).getUTCDate()+'</b><em>'+(v?'試合':story?'物語':bonus(d)?'指導':i?'':'今日')+'</em></div>'}).join('');
- return '<div class="season26"><div class="banner26">'+btn('全国制覇への道 ›','road27()','road27')+'<div><small>'+s.year+'年目　／　'+schoolRank()+'　北陵高校</small><h1>'+md(s.day)+' <span>'+dayName(s.day)+'曜日</span></h1><strong>'+(e?'対 '+rivalName(e):'新年度へ')+'</strong><p>'+(e?matchName(e)+'　'+(left?'あと'+left+'日':'本日開催'):'新入生を迎えよう')+'</p></div></div><section class="week26"><div class="top26"><b>今週の予定</b>'+btn('年間予定 ›','calendarView()')+'</div><div class="dates26">'+dates+'</div><div class="tip26">'+(s.result26||s.log[0])+'</div></section><section class="plan26"><div class="top26"><b>次戦の方針</b>'+btn('効果を見る ›','tactics26()')+'</div><div class="routes26">'+routes26.map((t,i)=>btn('<b>'+(a.pick===i?'✓ ':'')+t[1]+'</b>'+meter26(a.points[i])+'<small>'+t[2]+'</small>','choose26('+i+')',a.pick===i?'chosen26':'')).join('')+'</div></section><section class="kid26"><div class="top26"><b>'+(a.job?'選手との約束':'監督への相談')+'</b>'+btn('部員一覧 ›',"navigate(\'部員\')")+'</div>'+btn(pic(p,54)+'<span><b>'+fullname(p)+'　'+POS[p.pos]+'</b><small>'+styles[weapon(p)]+' ／ '+traits[seedOf(p)%6]+'</small><strong>'+job26(a,p)+' ›</strong></span>','promise26()','ask26')+'</section><div class="foot26">'+btn('部室','room()')+btn('育成一覧','openBoard()')+btn('手札',busy25()?'go26()':'openCards26()')+btn('ノート','notesView()')+'<span>'+(busy25()?'今日の予定を優先':(s.boost?'次の練習2倍　':form?form+'人が疲労気味　':'')+'最長 '+md(target)+' まで')+'</span>'+btn(notice+'　→','go26()','next26')+'</div></div>'
+ return '<div class="season26"><div class="banner26">'+btn('全国制覇への道 ›','road27()','road27')+'<div><small>'+s.year+'年目　／　'+schoolRank()+'　北陵高校</small><h1>'+md(s.day)+' <span>'+dayName(s.day)+'曜日</span></h1><strong>'+(e?'対 '+rivalName(e):'新年度へ')+'</strong><p>'+(e?matchName(e)+'　'+(left?'あと'+left+'日':'本日開催'):'新入生を迎えよう')+'</p></div></div><section class="week26"><div class="top26"><b>今週の予定</b>'+btn('予定表 ›','calendarView()')+'</div><div class="dates26">'+dates+'</div><div class="tip26">'+(s.result26||s.log[0])+'</div></section><section class="plan26"><div class="top26"><b>次戦の方針</b>'+btn('方針の効果 ›','tactics26()')+'</div><div class="routes26">'+routes26.map((t,i)=>btn('<b>'+(a.pick===i?'✓ ':'')+t[1]+'</b>'+meter26(a.points[i])+'<small>'+t[2]+'</small>','choose26('+i+')',a.pick===i?'chosen26':'')).join('')+'</div></section><section class="kid26"><div class="top26"><b>'+(a.job?'選手との約束':'監督への相談')+'</b><small>控え選手の出番</small></div>'+btn(pic(p,54)+'<span><b>'+fullname(p)+'　'+POS[p.pos]+'</b><small>'+styles[weapon(p)]+' ／ '+traits[seedOf(p)%6]+'</small><strong>'+job26(a,p)+' ›</strong></span>','promise26()','ask26')+'</section><div class="foot26"><div class="team-tools"><span>チーム</span>'+btn('練習カード',busy25()?'go26()':'openCards26()')+btn('選手・育成','openBoard()')+btn('部室・施設','room()')+btn('監督ノート','notesView()')+'</div><span class="foot-status">'+(busy25()?'今日の予定を優先':(s.boost?'次の練習2倍　':form?form+'人が疲労気味　':'')+'最長 '+md(target)+' まで')+'</span>'+btn(notice+'　→','go26()','next26')+'</div></div>'
 }
 function starters26(){
  const a=preparation(),p=person(a.kid);

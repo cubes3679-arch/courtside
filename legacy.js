@@ -90,7 +90,7 @@ function tournament(m,win){
  }
 }
 function room(i=0){
- const l=club(),teams=schools(),cap=leader(),tabs=['週間計画','施設','全国順位','注目選手','大会表','歴代記録','記念館'];
+ const l=club(),teams=schools(),cap=leader(),tabs=['計画','施設','順位','選手','大会','記録','記念館'];
  const bar=tabs.map((t,j)=>btn(t,'room('+j+')',i===j?'primary':'')).join('');
  let html='',names=[...s.roster,...s.alumni];
  const rank=(a,k)=>[...a].sort((x,y)=>k(y)-k(x));
@@ -107,13 +107,14 @@ function room(i=0){
 function cupView(i){const c=club().cups[i];return '<select onchange="dialog(\'大会表\',cupView(+this.value))">'+options(club().cups.map(x=>x.year+'年目 '+x.title),i)+'</select>'+pairPanel('1回戦<p>'+(c.stages[0]||[]).join('<br>')+'</p>','準決勝<p>'+(c.stages[1]||[]).join('<br>')+'</p>決勝　'+(c.stages[2]||[]).join('')+'<p>優勝　'+(c.champ||'未定')+'</p>')}
 function watch25(id){let t=[...schools(),...nationalTeams()].find(t=>t.a.some(x=>x.id===id)),p=t.a.find(x=>x.id===id);dialog(t.name+'　'+fullname(p),pic(p,70)+' '+POS[p.pos]+'　'+p.h+'cm　'+styles[weapon(p)]+'<p>'+ATTR.map((x,i)=>x+' '+Math.floor(p.a[i])).join(' ／ ')+'</p>'+btn('一覧に戻る','room(3)'))}
 function flavor(m,p,h,effect){
- if(p.form==='スランプ')effect('スランプ',-.04);
- if(m.homeBall&&m.system==='screen'&&club().screen)effect('連係戦術',club().screen*.008);
- if(m.homeBall&&m.on.includes(leader().id)&&club().trust>=50)effect('主将の信頼',.015);
- if(m.zone===p.id&&m.turn<m.zoneEnd)effect('ゾーン',.085);
- if(m.move)effect(m.move,.025);
- const k=seedOf(p)%6;if([m.q>=4,m.turn>65,false,m.clock<=45,m.system==='iso',false][k])effect(traits[k],.02);
- if(seedOf(h)%6===2&&h!==p)effect('仲間思い',.015)
+ const team=m.homeBall?'home':'away',own=(player,at='shoot',kind='個性')=>({playerId:player.id,playerName:player.last,team,kind,at});
+ if(p.form==='スランプ')effect('スランプ',-.04,own(p));
+ if(m.homeBall&&m.system==='screen'&&club().screen)effect('連係戦術',club().screen*.008,{playerName:'北陵',team:'home',kind:'戦術',at:'screen'});
+ if(m.homeBall&&m.on.includes(leader().id)&&club().trust>=50)effect('主将の信頼',.015,{playerId:leader().id,playerName:leader().last,team:'home',kind:'チーム',at:'shoot'});
+ if(m.zone===p.id&&m.turn<m.zoneEnd)effect('ゾーン',.085,{...own(p,'shoot','覚醒'),major:true});
+ if(m.move)effect(m.move,.025,{...own(p,m.move==='アリウープ'?'pass':'drive','技'),major:m.move==='アリウープ'});
+ const k=seedOf(p)%6;if([m.q>=4,m.turn>65,false,m.clock<=45,m.system==='iso',false][k])effect(traits[k],.02,own(p,m.system==='iso'?'drive':'shoot'));
+ if(seedOf(h)%6===2&&h!==p)effect('仲間思い',.015,own(h,'pass'))
 }
 function moveFor(m,p,h){
  if(m.thief!=null)return '';

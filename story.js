@@ -66,12 +66,13 @@ function storyChoice(i){
 }
 function storyImpact(m,p,effect){
   const b=m.storyBonus;if(!b)return;
-  if(!m.homeBall){if(b.k===0&&!b.i&&m.long)effect('外を研究',-.05);return}
-  if(b.k===0&&b.i&&m.fastBreak)effect('走り勝つ',.07);
-  if(b.k===2&&p.id===b.id)effect('信頼',b.i?.08:.06);
-  if(b.k===4&&b.i&&m.system==='cut')effect('裏をかく',.09);
-  if(b.k===5&&m.system===(b.i?'screen':'kick'))effect('冬の特訓',.08);
-  if(b.k===7&&m.system===(b.i?'iso':'swing'))effect('作戦盤',.07);
+  const meta={playerName:'北陵',team:'home',kind:'物語',major:true};
+  if(!m.homeBall){if(b.k===0&&!b.i&&m.long)effect('外を研究',-.05,{...meta,at:'shoot'});return}
+  if(b.k===0&&b.i&&m.fastBreak)effect('走り勝つ',.07,{...meta,at:'drive'});
+  if(b.k===2&&p.id===b.id)effect('信頼',b.i?.08:.06,{...meta,playerId:p.id,playerName:p.last,at:'shoot'});
+  if(b.k===4&&b.i&&m.system==='cut')effect('裏をかく',.09,{...meta,playerId:p.id,playerName:p.last,at:'drive'});
+  if(b.k===5&&m.system===(b.i?'screen':'kick'))effect('冬の特訓',.08,{...meta,at:b.i?'screen':'pass'});
+  if(b.k===7&&m.system===(b.i?'iso':'swing'))effect('作戦盤',.07,{...meta,at:b.i?'drive':'pass'});
 }
 function duelIntro(m){
   const ace=m.away[1],last=seasonStory().matchups.at(-1);
