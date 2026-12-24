@@ -59,8 +59,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function player(id){return state.players.find(p=>p.id===id)}
 function overall(p){return Math.round(p.attrs.reduce((a,b)=>a+b,0)/6)}
 function opponent(){const o=OPPONENTS[Math.min(11,state.week-1)];return {name:o[0],style:o[1],power:o[2]+(state.season-1)*3,weak:o[3],ace:o[4]}}
-function portrait(p,size=''){const col=p.id%5,row=Math.floor(p.id/5);return `<span class="portrait" style="background-image:url(${ASSETS.players});background-position:${col*25}% ${row*100}%;${size}"></span>`}
-function rivalPortrait(index,size=''){if(index==null)return `<span class="portrait rival" style="background:linear-gradient(145deg,#284b52,#102c33);${size}"></span>`;const col=index%2,row=Math.floor(index/2);return `<span class="portrait rival" style="background-image:url(${ASSETS.rivals});background-position:${col*100}% ${row*100}%;${size}"></span>`}
+function portrait(p,size=''){return `<span class="portrait" style="background-image:url(${ASSETS.players[p.id]});${size}"></span>`}
+function rivalPortrait(index,size=''){if(index==null)return `<span class="portrait rival" style="background:linear-gradient(145deg,#284b52,#102c33);${size}"></span>`;return `<span class="portrait rival" style="background-image:url(${ASSETS.rivals[index]});${size}"></span>`}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._id);t._id=setTimeout(()=>t.classList.remove('show'),2600)}
 function dialog(title,html){$('#sheet').innerHTML=`<h2>${title}</h2>${html}`;const d=$('#dialog');if(!d.open)d.showModal()}
 function closeDialog(){$('#dialog').close()}

@@ -14,7 +14,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px
 .brand strong{display:block;letter-spacing:.06em;white-space:nowrap}
 .brand small{display:block;color:#bfe3d8;font-size:11px}
 nav{display:flex;gap:4px;flex:1}
-nav button{background:transparent;border:0;color:#cfe5de;border-radius:0;padding:.7rem .9rem}
+nav button{background:transparent;border:0;color:#cfe5de;border-radius:0;padding:.7rem .9rem;white-space:nowrap}
 nav button.on{color:var(--lime);box-shadow:inset 0 -3px var(--lime)}
 .head-tools{display:flex;gap:6px}
 .head-tools button{background:#174a51;border-color:#2b646b;color:#fff;padding:.45rem .65rem}
@@ -44,12 +44,11 @@ main{max-width:1180px;margin:auto;padding:14px}
 .primary-action small{font-weight:900;letter-spacing:.14em;opacity:.7}
 .primary-action strong{font-size:22px}
 .scout{display:flex;gap:14px;align-items:center}
-.portrait{flex:none;width:104px;height:104px;border-radius:14px;background-size:500% 200%;background-position:0 0;background-color:#0b3b42;box-shadow:inset 0 0 0 1px #fff3}
-.portrait.rival{background-size:200% 200%}
+.portrait{flex:none;width:104px;height:104px;border-radius:14px;background-size:cover;background-position:center top;background-color:#0b3b42;box-shadow:inset 0 0 0 1px #fff3}
 .tag{display:inline-block;background:#e7f2ec;color:#14594f;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;margin:2px}
 .players{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .player{display:grid;grid-template-columns:112px 1fr;gap:14px}
-.player .portrait{width:112px;height:140px}
+.player .portrait{width:112px;height:112px}
 .player h3{margin:0;font-size:19px}
 .attrs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}
 .attr{background:#eef4f1;border-radius:8px;padding:5px 7px;font-size:12px}
@@ -96,9 +95,16 @@ dialog h2{margin-top:0}
   .grid,.players{grid-template-columns:1fr}
   .choices{grid-template-columns:repeat(2,1fr)}
   .player{grid-template-columns:92px 1fr}
-  .player .portrait{width:92px;height:118px}
+  .player .portrait{width:92px;height:92px}
   .scoreline{font-size:13px;padding:8px 10px}
   .scoreline .score{font-size:25px}
   .caption span{display:none}
 }
 @media(prefers-reduced-motion:reduce){.chip,#cutin{animation:none}}
+@media(max-width:640px){
+  header{gap:6px;padding:8px 10px}
+  .brand div{display:none}
+  nav{justify-content:center}
+  nav button{padding:.65rem .5rem;font-size:15px}
+  .head-tools button{padding:.45rem .5rem;white-space:nowrap}
+}
