@@ -1,5 +1,6 @@
 'use strict';
 const SAVE_KEY='eikan-basket.v1';
+const APP_VERSION='v8';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -796,6 +797,26 @@ function bind(){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(match&&!match.finished)return;tab=b.dataset.tab;if(tab!=='players')detailOpen=false;beep(440,.04);render();window.scrollTo(0,0)});
 $('#muteBtn').onclick=()=>{S.muted=!S.muted;render()};
+function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function updateFullscreenBtn(){const b=$('#fullscreenBtn');if(b)b.textContent=isFullscreen()?'⛶ 解除':'⛶ 全画面'}
+async function toggleFullscreen(){
+ try{
+  if(isFullscreen()){await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())}
+  else{
+   const el=document.documentElement;
+   if(el.requestFullscreen)await el.requestFullscreen();
+   else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+   else throw new Error('unsupported');
+  }
+ }catch(e){
+  showModal('<h2>⛶ 全画面にできませんでした</h2><p>このブラウザでは全画面表示が使えないようです。</p><p class="small">ブラウザのメニューから「ホーム画面に追加」すると、アプリのように全画面で遊べます。</p><button class="choice" onclick="hideModal()"><b>閉じる</b></button>');
+ }
+ updateFullscreenBtn();
+}
+const fsBtn=$('#fullscreenBtn');if(fsBtn)fsBtn.onclick=toggleFullscreen;
+document.addEventListener('fullscreenchange',updateFullscreenBtn);
+document.addEventListener('webkitfullscreenchange',updateFullscreenBtn);
+updateFullscreenBtn();
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!(match&&match.paused))hideModal()});
 window.hideModal=hideModal;
 drawHand();render();

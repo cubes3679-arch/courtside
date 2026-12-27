@@ -207,3 +207,17 @@ canvas{display:block;width:100%;height:auto;border-radius:12px;background:#e3aa6
 .chip.active{background:#1769d6;color:#fff;border-color:#1769d6}
 .sortSelect{flex:1;min-width:130px;padding:8px 10px;border:1.5px solid #b9d2ee;border-radius:10px;font-size:14px;font-weight:700;color:#17457e;background:#fff;min-height:38px}
 @media(max-width:480px){.filterLabel{flex-basis:100%}.chip{padding:6px 10px}}
+
+/* 全画面・バージョン表示 */
+.headerBtns{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.wideBtn{width:auto;border-radius:99px;padding:0 14px;font-size:14px;font-weight:800}
+#versionLabel{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:1px 7px;font-size:11px;letter-spacing:.04em}
+html:fullscreen body,html:-webkit-full-screen body{max-width:900px}
+html:fullscreen #tabs,html:-webkit-full-screen #tabs{width:min(900px,100%)}
+@media(orientation:landscape) and (max-height:560px){
+ body{max-width:900px;padding-bottom:64px}
+ header{padding:8px 16px}h1{font-size:18px}#subtitle{margin-top:2px}
+ main{padding:10px 12px 2px}
+ #tabs{width:min(900px,100%)}#tabs button{min-height:44px;padding:5px 2px 6px}
+ .tabIcon{font-size:16px}
+}
