@@ -187,3 +187,15 @@ canvas{display:block;width:100%;height:auto;border-radius:12px;background:#e3aa6
  .detailHead{gap:10px}.detailName h2{font-size:21px}
  .bench{grid-template-columns:repeat(3,1fr)}
 }
+
+/* アイコンで見た目に分かる表示 */
+.statIcon{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
+.tabIcon{display:block;font-size:19px;line-height:1.15;margin-bottom:1px}
+#tabs button{padding:7px 2px 8px}
+.legend{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:11.5px;color:var(--muted);margin:9px 0 0}
+.legend span{background:#f6f9fd;border:1px solid var(--line);border-radius:99px;padding:3px 8px;white-space:nowrap}
+.square{font-size:13px}
+.square.now{font-size:15px}
+.ability{grid-template-columns:104px 36px 1fr 36px}
+.practiceCard .days{font-size:17px}
+@media(max-width:420px){.ability{grid-template-columns:96px 34px 1fr 32px}.tabIcon{font-size:18px}}

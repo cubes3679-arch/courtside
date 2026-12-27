@@ -5,7 +5,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const irand=(a,b)=>Math.floor(rand(a,b+1));
 const choice=a=>a[Math.floor(Math.random()*a.length)];
-const ABILITIES=[['shoot','シュート'],['dribble','ドリブル'],['pass','パス'],['defense','守備'],['rebound','リバウンド'],['speed','スピード'],['stamina','スタミナ'],['mental','メンタル']];
+const ABILITIES=[['shoot','シュート','🎯'],['dribble','ドリブル','🏀'],['pass','パス','🤝'],['defense','守備','🛡️'],['rebound','リバウンド','💪'],['speed','スピード','⚡'],['stamina','スタミナ','🔋'],['mental','メンタル','🧠']];
+const ABILITY_ICON=Object.fromEntries(ABILITIES.map(([k,,i])=>[k,i]));
 const POSITIONS=['PG','SG','SF','PF','C'];
 const SKILLS={
  'クラッチシューター':'終盤のシュート成功率が上がる','高速ドライブ':'ドライブ突破が強くなる','ノールックパス':'味方のシュートが決まりやすくなる',
@@ -82,6 +83,11 @@ function player(id){return S.players.find(p=>p.id===id)}
 function rank(v){return v>=85?'S':v>=75?'A':v>=65?'B':v>=55?'C':v>=45?'D':v>=35?'E':v>=25?'F':'G'}
 function overall(p){return Math.round(ABILITIES.reduce((a,[k])=>a+p.abilities[k],0)/ABILITIES.length)}
 function conditionText(v){return ['絶不調','不調','普通','好調','絶好調'][v+2]||'普通'}
+function conditionIcon(v){return ['😖','😟','😐','😊','🔥'][v+2]||'😐'}
+function fatigueIcon(v){return v>=70?'🪫':v>=45?'🔋':'⚡'}
+function fatigueText(v){return v>=70?'かなり疲れている':v>=45?'疲れあり':'元気'}
+function trustIcon(v){return v>=70?'💖':v>=45?'🤝':'🌱'}
+function statIcon(label){return {'日程':'📅','公式戦':'🏆','次の試合':'🏀','評判':'⭐','部費':'💰','平均疲労':'🪫'}[label]||'•'}
 function aptText(v){return ['×','△','○','◎'][v]}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function beep(freq=660,dur=.08,type='sine',gain=.04){
@@ -178,46 +184,47 @@ function render(){
 function statusCards(){
  const md=nextMatchDay();
  return `<div class="grid3">
-  <div class="stat"><b>${S.year}年目 ${S.day+1}日</b><span>日程</span></div>
-  <div class="stat"><b>${S.wins}勝${S.losses}敗</b><span>公式戦</span></div>
-  <div class="stat"><b>${md===undefined?'—':md-S.day+'日後'}</b><span>次の試合</span></div>
-  <div class="stat"><b>${S.reputation}</b><span>評判</span></div>
-  <div class="stat"><b>${S.funds}</b><span>部費</span></div>
-  <div class="stat"><b>${Math.round(S.players.reduce((a,p)=>a+p.fatigue,0)/S.players.length)}</b><span>平均疲労</span></div>
+  <div class="stat"><span class="statIcon">📅</span><b>${S.year}年目 ${S.day+1}日</b><span>日程</span></div>
+  <div class="stat"><span class="statIcon">🏆</span><b>${S.wins}勝${S.losses}敗</b><span>公式戦</span></div>
+  <div class="stat"><span class="statIcon">🏀</span><b>${md===undefined?'—':md-S.day+'日後'}</b><span>次の試合</span></div>
+  <div class="stat"><span class="statIcon">⭐</span><b>${S.reputation}</b><span>評判</span></div>
+  <div class="stat"><span class="statIcon">💰</span><b>${S.funds}</b><span>部費</span></div>
+  <div class="stat"><span class="statIcon">🪫</span><b>${Math.round(S.players.reduce((a,p)=>a+p.fatigue,0)/S.players.length)}</b><span>平均疲労</span></div>
  </div>`;
 }
 function boardHtml(){
- return `<div class="board">${SQUARES.map((t,i)=>`<div class="square sq-${t} ${i===S.day?'now':''} ${i<S.day?'done':''}" title="${SQUARE_INFO[t][0]}">${t==='match'?'試':i===S.day?'●':''}</div>`).join('')}</div>
- <p class="small">青=練習効率　赤=疲労　緑=回復　黄=信頼　紫=特訓　橙=試合</p>`;
+ const sqIcon={white:'·',blue:'📈',red:'🪫',green:'🌿',yellow:'🤝',purple:'✨',match:'🏀'};
+ return `<div class="board">${SQUARES.map((t,i)=>`<div class="square sq-${t} ${i===S.day?'now':''} ${i<S.day?'done':''}" title="${SQUARE_INFO[t][0]}：${SQUARE_INFO[t][1]}">${i===S.day?'📍':sqIcon[t]}</div>`).join('')}</div>
+ <p class="legend"><span>📍今</span><span>📈効率</span><span>🪫疲労</span><span>🌿回復</span><span>🤝信頼</span><span>✨特訓</span><span>🏀試合</span></p>`;
 }
 function viewHome(){
  const focus=player(S.focusId)||S.players[0];
  const md=nextMatchDay(),opp=OPPONENTS[Math.min(S.matchIndex,OPPONENTS.length-1)];
- return `<section class="card"><h2>次にやること</h2>
- ${S.phase==='scout'?`<p class="notice">卒業式が終わった。特待生スカウトで新入生を選ぼう。</p><button class="primary bigBtn" id="goScout">スカウトを見る</button>`
- :S.day===md?`<p class="notice">今日は公式戦。相手は${opp.name}（${opp.style}）。編成と作戦を確認しよう。</p><button class="accent bigBtn" id="goMatchPrep">試合準備へ</button>`
- :`<p class="notice">練習カードを選んで日程を進めよう。止まったマスでイベントが起こる。</p><button class="primary bigBtn" data-go="train">練習カードを選ぶ</button>`}
+ return `<section class="card"><h2>🧭 次にやること</h2>
+ ${S.phase==='scout'?`<p class="notice">卒業式が終わった。特待生スカウトで新入生を選ぼう。</p><button class="primary bigBtn" id="goScout">🔭 スカウトを見る</button>`
+ :S.day===md?`<p class="notice">今日は公式戦。相手は${opp.name}（${opp.style}）。編成と作戦を確認しよう。</p><button class="accent bigBtn" id="goMatchPrep">🏀 試合準備へ</button>`
+ :`<p class="notice">練習カードを選んで日程を進めよう。止まったマスでイベントが起こる。</p><button class="primary bigBtn" data-go="train">🃏 練習カードを選ぶ</button>`}
  <div style="height:10px"></div>${statusCards()}</section>
- <section class="card"><h2>日程すごろく</h2>${boardHtml()}</section>
- <section class="card"><h2>注目選手</h2><div class="row">${avatar(focus,'big')}<div><b>${esc(focus.name)}</b>　${focus.grade}年 ${focus.pos}<br><span class="small">${esc(focus.personality)}／${esc(focus.skill)}</span><br>総合 <span class="rank ${rank(overall(focus))}">${rank(overall(focus))}</span> ${overall(focus)}　調子 ${conditionText(focus.condition)}　疲労 ${focus.fatigue}</div></div></section>
- <section class="card"><h2>部活日誌</h2>${S.log.slice(-6).reverse().map(x=>`<p class="small">・${esc(x)}</p>`).join('')}</section>`;
+ <section class="card"><h2>🗓️ 日程すごろく</h2>${boardHtml()}</section>
+ <section class="card"><h2>⭐ 注目選手</h2><div class="row">${avatar(focus,'big')}<div><b>${esc(focus.name)}</b>　${focus.grade}年 ${focus.pos}<br><span class="small">${esc(focus.personality)}／${esc(focus.skill)}</span><br>総合 <span class="rank ${rank(overall(focus))}">${rank(overall(focus))}</span> ${overall(focus)}　${conditionIcon(focus.condition)} ${conditionText(focus.condition)}　${fatigueIcon(focus.fatigue)} 疲労 ${focus.fatigue}</div></div></section>
+ <section class="card"><h2>📔 部活日誌</h2>${S.log.slice(-6).reverse().map(x=>`<p class="small">・${esc(x)}</p>`).join('')}</section>`;
 }
 function viewTrain(){
- if(S.phase==='scout')return `<section class="card"><h2>スカウト</h2><p>新入生を選んで翌年へ進もう。</p><button class="primary bigBtn" id="goScout">スカウトを見る</button></section>`;
+ if(S.phase==='scout')return `<section class="card"><h2>🔭 スカウト</h2><p>新入生を選んで翌年へ進もう。</p><button class="primary bigBtn" id="goScout">🔭 スカウトを見る</button></section>`;
  const md=nextMatchDay();
  if(S.day===md)return matchPrepHtml();
- return `<section class="card"><h2>練習カードを選ぶ</h2><p class="small">カードの日数だけ進み、止まったマスのイベントが発生する。注目選手は成長しやすい。</p>
- <div class="hand">${S.hand.map((c,i)=>`<button class="practiceCard ${selectedCard===i?'selected':''}" data-card="${i}"><span class="days">${c.days}日</span><b>${c.icon} ${c.name}</b><p>${c.text}</p><p>疲労 ${c.fatigue>0?'+':''}${c.fatigue}</p></button>`).join('')}</div>
- <div style="height:10px"></div><div class="grid2"><button id="swapHand">手札を入れ替える（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>この練習で進む</button></div></section>
- <section class="card"><h2>注目選手</h2><div class="grid2">${S.players.map(p=>`<button data-focus="${p.id}" class="${S.focusId===p.id?'primary':''}">${esc(p.name)}<br><span class="small">${p.pos} 総合${rank(overall(p))} 疲労${p.fatigue}</span></button>`).join('')}</div></section>
- <section class="card"><h2>日程</h2>${boardHtml()}</section>`;
+ return `<section class="card"><h2>🃏 練習カードを選ぶ</h2><p class="small">カードの日数だけ進み、止まったマスのイベントが発生する。注目選手は成長しやすい。</p>
+ <div class="hand">${S.hand.map((c,i)=>`<button class="practiceCard ${selectedCard===i?'selected':''}" data-card="${i}"><span class="days">📅 ${c.days}日</span><b>${c.icon} ${c.name}</b><p>${c.text}</p><p>${c.fatigue<0?'🌿 回復':'🪫 疲労'} ${c.fatigue>0?'+':''}${c.fatigue}${c.ability?`　${ABILITY_ICON[c.ability]}`:''}</p></button>`).join('')}</div>
+ <div style="height:10px"></div><div class="grid2"><button id="swapHand">🔄 手札を入れ替える（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>▶️ この練習で進む</button></div></section>
+ <section class="card"><h2>⭐ 注目選手</h2><div class="grid2">${S.players.map(p=>`<button data-focus="${p.id}" class="${S.focusId===p.id?'primary':''}">${esc(p.name)}<br><span class="small">${p.pos} 総合${rank(overall(p))} ${fatigueIcon(p.fatigue)}${p.fatigue}</span></button>`).join('')}</div></section>
+ <section class="card"><h2>🗓️ 日程</h2>${boardHtml()}</section>`;
 }
 function matchPrepHtml(){
  const opp=OPPONENTS[Math.min(S.matchIndex,OPPONENTS.length-1)];
- return `<section class="card"><h2>試合準備</h2><p><b>${opp.name}</b><br><span class="small">${opp.style}／エース ${opp.ace}／戦力 ${opp.power}</span></p>
- <h3>攻撃作戦</h3><div class="grid3">${['インサイド','アウトサイド','速攻'].map((x,i)=>`<button data-offense="${x}" class="${prep.offense===x?'primary':''}">${x}</button>`).join('')}</div>
- <h3>守備作戦</h3><div class="grid3">${['マンツーマン','ゾーン','プレス'].map(x=>`<button data-defense="${x}" class="${prep.defense===x?'primary':''}">${x}</button>`).join('')}</div>
- <div style="height:12px"></div><button class="accent bigBtn" id="startMatch">試合開始</button>
+ return `<section class="card"><h2>🏀 試合準備</h2><p><b>${opp.name}</b><br><span class="small">${opp.style}／エース ${opp.ace}／⚔️ 戦力 ${opp.power}</span></p>
+ <h3>⚔️ 攻撃作戦</h3><div class="grid3">${[['インサイド','💪'],['アウトサイド','🎯'],['速攻','⚡']].map(([x,ic])=>`<button data-offense="${x}" class="${prep.offense===x?'primary':''}">${ic}<br>${x}</button>`).join('')}</div>
+ <h3>🛡️ 守備作戦</h3><div class="grid3">${[['マンツーマン','👤'],['ゾーン','🧱'],['プレス','🔥']].map(([x,ic])=>`<button data-defense="${x}" class="${prep.defense===x?'primary':''}">${ic}<br>${x}</button>`).join('')}</div>
+ <div style="height:12px"></div><button class="accent bigBtn" id="startMatch">🏀 試合開始</button>
  <p class="small">編成タブでスタメンを変えられる。試合中はタイムアウトで指示・交代・エース対策ができる。</p></section>`;
 }
 function fatigueBar(v){return `<span class="fatigueBar"><i style="width:${v}%" class="${v>=70?'high':v>=45?'mid':''}"></i></span>`}
@@ -228,18 +235,18 @@ function viewLineup(){
  const guide=selPos?`① <b>${selPos} ${esc(player(S.starters[selectedSlot]).name)}</b> を選択中。② 入れ替えたいベンチ選手をタップしてください。`
   :selBench?`① <b>${esc(selBench.name)}</b> を選択中。② 入れたいポジションをコートでタップしてください。`
   :'入れ替えたい選手をタップしてください。コートからでもベンチからでも選べます。';
- return `<section class="card"><h2>編成</h2>
+ return `<section class="card"><h2>🧩 編成</h2>
  <p class="lineupGuide ${selectedSlot!==null?'active':''}">${guide}${selectedSlot!==null?' <button class="miniBtn" id="cancelSwap">やめる</button>':''}</p>
  ${lineupMsg?`<p class="notice">${esc(lineupMsg)}</p>`:''}
- <div class="lineupCourt">${S.starters.map((id,i)=>{const p=player(id),pos=POSITIONS[i],[x,y]=posXY[pos];return `<button class="slot ${selectedSlot===i?'selected':''} ${selBench?'targetable':''}" style="left:${x}%;top:${y}%" data-slot="${i}">${avatar(p)}<br><b>${pos} ${esc(p.name)}</b><br><span class="slotMeta">適性${aptText(p.aptitude[pos])} 総合<span class="rank sm ${rank(overall(p))}">${rank(overall(p))}</span>${overall(p)}</span><br><span class="slotMeta">${conditionText(p.condition)} 疲労${p.fatigue}</span>${fatigueBar(p.fatigue)}</button>`}).join('')}</div>
- <h3>ベンチ${selPos?`（${selPos}適性つき）`:''}</h3>
+ <div class="lineupCourt">${S.starters.map((id,i)=>{const p=player(id),pos=POSITIONS[i],[x,y]=posXY[pos];return `<button class="slot ${selectedSlot===i?'selected':''} ${selBench?'targetable':''}" style="left:${x}%;top:${y}%" data-slot="${i}">${avatar(p)}<br><b>${pos} ${esc(p.name)}</b><br><span class="slotMeta">🎯適性${aptText(p.aptitude[pos])} 総合<span class="rank sm ${rank(overall(p))}">${rank(overall(p))}</span>${overall(p)}</span><br><span class="slotMeta">${conditionIcon(p.condition)}${conditionText(p.condition)} ${fatigueIcon(p.fatigue)}${p.fatigue}</span>${fatigueBar(p.fatigue)}</button>`}).join('')}</div>
+ <h3>🪑 ベンチ${selPos?`（${selPos}適性つき）`:''}</h3>
  <div class="bench">${S.players.filter(p=>!S.starters.includes(p.id)).map(p=>`<div class="benchCard ${selectedSlot===p.id?'selected':''} ${selPos?'targetable':''}">
   <button class="benchMain" data-bench="${p.id}">${avatar(p)}<b>${esc(p.name)}</b><span class="small">${p.grade}年 ${p.pos}${selPos?` ／ ${selPos}適性${aptText(p.aptitude[selPos])}`:''}</span>
   <span class="small">総合<span class="rank sm ${rank(overall(p))}">${rank(overall(p))}</span>${overall(p)} ${conditionText(p.condition)}</span>
-  <span class="small">疲労 ${p.fatigue}</span>${fatigueBar(p.fatigue)}</button>
-  <button class="miniBtn" data-detail="${p.id}">詳細を見る</button></div>`).join('')}</div>
- <h3>スタメン詳細</h3>
- ${S.starters.map((id,i)=>{const p=player(id);return `<div class="starterRow"><span><b>${POSITIONS[i]}</b> ${esc(p.name)}</span><span class="small">適性${aptText(p.aptitude[POSITIONS[i]])} 総合${rank(overall(p))}${overall(p)} ${conditionText(p.condition)} 疲労${p.fatigue}</span><button class="miniBtn" data-detail="${p.id}">詳細</button></div>`}).join('')}
+  <span class="small">${fatigueIcon(p.fatigue)} 疲労 ${p.fatigue}（${fatigueText(p.fatigue)}）</span>${fatigueBar(p.fatigue)}</button>
+  <button class="miniBtn" data-detail="${p.id}">👀 詳細</button></div>`).join('')}</div>
+ <h3>⭐ スタメン詳細</h3>
+ ${S.starters.map((id,i)=>{const p=player(id);return `<div class="starterRow"><span><b>${POSITIONS[i]}</b> ${esc(p.name)}</span><span class="small">🎯適性${aptText(p.aptitude[POSITIONS[i]])} 総合${rank(overall(p))}${overall(p)} ${conditionIcon(p.condition)}${conditionText(p.condition)} ${fatigueIcon(p.fatigue)}${p.fatigue}</span><button class="miniBtn" data-detail="${p.id}">👀 詳細</button></div>`}).join('')}
  </section>`;
 }
 function growthText(p){
@@ -261,43 +268,43 @@ function playerDetail(p){
   <div class="overallBox"><span>総合</span><span class="rank lg ${rank(overall(p))}">${rank(overall(p))}</span><b>${overall(p)}</b></div>
   </div></div>
  <div class="statusGrid">
-  <div><span>調子</span><b>${conditionText(p.condition)}</b></div>
-  <div><span>疲労</span><b>${p.fatigue}</b>${fatigueBar(p.fatigue)}</div>
-  <div><span>信頼</span><b>${p.trust}</b>${fatigueBar(p.trust)}</div>
-  <div><span>注目選手</span><b>${S.focusId===p.id?'★ 設定中':'—'}</b></div>
+  <div><span>${conditionIcon(p.condition)} 調子</span><b>${conditionText(p.condition)}</b></div>
+  <div><span>${fatigueIcon(p.fatigue)} 疲労</span><b>${p.fatigue}</b><span class="small">${fatigueText(p.fatigue)}</span>${fatigueBar(p.fatigue)}</div>
+  <div><span>${trustIcon(p.trust)} 信頼</span><b>${p.trust}</b>${fatigueBar(p.trust)}</div>
+  <div><span>⭐ 注目選手</span><b>${S.focusId===p.id?'★ 設定中':'—'}</b></div>
  </div>
- <h3>能力</h3>
- ${ABILITIES.map(([k,label])=>`<div class="ability"><span>${label}</span><span class="rank ${rank(p.abilities[k])}">${rank(p.abilities[k])}</span><span class="bar"><i style="width:${p.abilities[k]}%"></i></span><b>${p.abilities[k]}</b></div>`).join('')}
- <h3>ポジション適性</h3>
+ <h3>📊 能力</h3>
+ ${ABILITIES.map(([k,label,ic])=>`<div class="ability"><span>${ic} ${label}</span><span class="rank ${rank(p.abilities[k])}">${rank(p.abilities[k])}</span><span class="bar"><i style="width:${p.abilities[k]}%"></i></span><b>${p.abilities[k]}</b></div>`).join('')}
+ <h3>🎯 ポジション適性</h3>
  <div class="aptGrid">${POSITIONS.map(pos=>`<div class="${p.aptitude[pos]===3?'best':''}"><span>${pos}</span><b>${aptText(p.aptitude[pos])}</b></div>`).join('')}</div>
- <h3>スキル</h3>
- <div class="skillBox"><b>${esc(p.skill)}</b><p class="small">${SKILLS[p.skill]||''}</p></div>
- <h3>成長傾向</h3><p class="small">${growthText(p)}</p>
- <h3>今季成績</h3>
- <div class="statusGrid"><div><span>得点</span><b>${p.stats.pts}</b></div><div><span>リバウンド</span><b>${p.stats.reb}</b></div><div><span>アシスト</span><b>${p.stats.ast}</b></div></div>
- <button class="primary bigBtn" data-focus="${p.id}">${S.focusId===p.id?'注目選手に設定中':'この選手を注目選手にする'}</button>
+ <h3>✨ スキル</h3>
+ <div class="skillBox"><b>✨ ${esc(p.skill)}</b><p class="small">${SKILLS[p.skill]||''}</p></div>
+ <h3>📈 成長傾向</h3><p class="small">${growthText(p)}</p>
+ <h3>🏆 今季成績</h3>
+ <div class="statusGrid"><div><span>🏀 得点</span><b>${p.stats.pts}</b></div><div><span>💪 リバウンド</span><b>${p.stats.reb}</b></div><div><span>🤝 アシスト</span><b>${p.stats.ast}</b></div></div>
+ <button class="primary bigBtn" data-focus="${p.id}">${S.focusId===p.id?'⭐ 注目選手に設定中':'⭐ この選手を注目選手にする'}</button>
  <div class="detailNav"><button data-player="${prev.id}">← ${esc(prev.name)}</button><button data-player="${next.id}">${esc(next.name)} →</button></div>
  </section>`;
 }
 function viewPlayers(){
  if(detailOpen){const p=player(selectedPlayerId)||S.players[0];return playerDetail(p)}
- return `<section class="card"><h2>選手一覧</h2><p class="small">選手をタップすると詳細画面が開きます。</p>
+ return `<section class="card"><h2>👥 選手一覧</h2><p class="small">選手をタップすると詳細画面が開きます。</p>
  ${S.players.map(x=>{const si=S.starters.indexOf(x.id);return `<button class="playerRow" data-player="${x.id}">${avatar(x)}
  <span class="playerRowMain"><b>${esc(x.name)}</b> <span class="small">${x.grade}年 ${x.pos}${si>=0?' ／ スタメン'+POSITIONS[si]:''}</span><br>
- <span class="small">${esc(x.skill)} ／ ${conditionText(x.condition)} ／ 疲労${x.fatigue}</span></span>
+ <span class="small">✨${esc(x.skill)} ／ ${conditionIcon(x.condition)}${conditionText(x.condition)} ／ ${fatigueIcon(x.fatigue)}${x.fatigue}</span></span>
  <span class="playerRowRank"><span class="rank ${rank(overall(x))}">${rank(overall(x))}</span><b>${overall(x)}</b><span class="chev">›</span></span></button>`}).join('')}
  </section>`;
 }
 function viewClub(){
- const up=(key,label,desc)=>`<div class="between"><div><b>${label} Lv.${S.facilities[key]}</b><br><span class="small">${desc}</span></div><button data-upgrade="${key}" ${S.funds<120?'disabled':''}>部費120で強化</button></div>`;
- return `<section class="card"><h2>部活運営</h2>${statusCards()}
- <h3>設備・支援</h3>${up('gym','体育館','練習効率アップ')}<hr>${up('ball','用具','シュート・パス成長アップ')}<hr>${up('medical','ケア用品','疲労がたまりにくい')}
- <div class="between"><div><b>マネージャー支援 Lv.${S.manager}</b><br><span class="small">イベントと信頼に効く</span></div><button id="upManager" ${S.funds<100?'disabled':''}>部費100で強化</button></div></section>
- <section class="card"><h2>卒業生</h2>${S.graduates.length?S.graduates.map(g=>`<p class="small">${esc(g)}</p>`).join(''):'<p class="small">まだ卒業生はいない。</p>'}</section>
- <section class="card"><h2>データ</h2><button class="danger" id="resetBtn">最初からやり直す</button></section>`;
+ const up=(key,label,desc)=>`<div class="between"><div><b>${label} Lv.${S.facilities[key]}</b><br><span class="small">${desc}</span></div><button data-upgrade="${key}" ${S.funds<120?'disabled':''}>💰 部費120で強化</button></div>`;
+ return `<section class="card"><h2>🏫 部活運営</h2>${statusCards()}
+ <h3>🏋️ 設備・支援</h3>${up('gym','🏟️ 体育館','練習効率アップ')}<hr>${up('ball','🏀 用具','シュート・パス成長アップ')}<hr>${up('medical','🩹 ケア用品','疲労がたまりにくい')}
+ <div class="between"><div><b>📋 マネージャー支援 Lv.${S.manager}</b><br><span class="small">イベントと信頼に効く</span></div><button id="upManager" ${S.funds<100?'disabled':''}>💰 部費100で強化</button></div></section>
+ <section class="card"><h2>🎓 卒業生</h2>${S.graduates.length?S.graduates.map(g=>`<p class="small">${esc(g)}</p>`).join(''):'<p class="small">まだ卒業生はいない。</p>'}</section>
+ <section class="card"><h2>💾 データ</h2><button class="danger" id="resetBtn">🗑️ 最初からやり直す</button></section>`;
 }
 function viewHelp(){
- return `<section class="card"><h2>遊び方</h2>
+ return `<section class="card"><h2>❓ 遊び方</h2>
  <p>練習カードを選ぶと、その日数だけ日程マスを進みます。止まったマスでイベントが起こり、試合マスでは公式戦です。</p>
  <p>能力はS〜G表示です。疲労が高い選手は試合で力を出しにくいので、休養カードや緑マスも使いましょう。</p>
  <p>編成ではコート上の選手とベンチを入れ替えられます。試合中はタイムアウトで指示・交代・相手エース対策ができます。</p>
@@ -370,7 +377,7 @@ function showScout(){
   S.scouts=names.sort(()=>Math.random()-.5).slice(0,3).map(([name,pos,personality],i)=>makePlayer(name,1,pos,52+S.reputation/4+irand(0,10),personality,choice(Object.keys(SKILLS)),{hair:choice(['#111827','#7c2d12','#1e3a8a','#065f46']),style:irand(0,3),skin:'#f2c29b',num:18+i,scale:rand(.92,1.12),acc:choice(['none','band','glasses'])}));
   save();
  }
- showModal(`<h2>特待生スカウト</h2><p class="small">評判 ${S.reputation}。1人選んで入部させよう。</p>
+ showModal(`<h2>🔭 特待生スカウト</h2><p class="small">⭐ 評判 ${S.reputation}。1人選んで入部させよう。</p>
  ${S.scouts.map(p=>`<button class="choice" data-scout="${p.id}"><b>${esc(p.name)} ${p.pos} 総合${rank(overall(p))} ${overall(p)}</b><span>${esc(p.personality)}／${esc(p.skill)}／${SKILLS[p.skill]}</span></button>`).join('')}`);
  document.querySelectorAll('[data-scout]').forEach(b=>b.onclick=()=>{
   const p=S.scouts.find(x=>x.id==b.dataset.scout);
@@ -391,7 +398,7 @@ function endSeason(){
  S.players.forEach(p=>p.grade++);
  S.phase='scout';S.scouts=null;
  addLog('シーズン終了。3年生が卒業した。');
- showModal(`<h2>卒業式</h2>${grads.map(p=>`<p>${esc(p.name)}は卒業した。</p>`).join('')}<button class="primary bigBtn" id="toScout">スカウトへ</button>`);
+ showModal(`<h2>🎓 卒業式</h2>${grads.map(p=>`<p>${esc(p.name)}は卒業した。</p>`).join('')}<button class="primary bigBtn" id="toScout">🔭 スカウトへ</button>`);
  $('#toScout').onclick=()=>{hideModal();showScout()};
 }
 /* Match */
@@ -403,25 +410,25 @@ function startMatch(){
  bindMatch();runPossession();
 }
 function matchHtml(){
- return `<section class="card"><div class="scoreboard"><div>星屑<br><b id="scoreUs">${match.score[0]}</b></div><div><span id="qText">第${match.quarter}Q</span><br><span id="clockText">2:00</span></div><div>${match.opp.name}<br><b id="scoreThem">${match.score[1]}</b></div></div>
+ return `<section class="card"><div class="scoreboard"><div>🏀 星屑<br><b id="scoreUs">${match.score[0]}</b></div><div><span id="qText">第${match.quarter}Q</span><br><span id="clockText">2:00</span></div><div>${match.opp.name}<br><b id="scoreThem">${match.score[1]}</b></div></div>
  <div class="courtWrap"><canvas id="court" width="520" height="620"></canvas></div>
  <div id="skillFlash"></div>
- <div class="grid3" style="margin:10px 0"><button id="timeoutBtn">タイムアウト</button><button id="speedBtn">速度 ×${match.speed}</button><button id="skipBtn">スキップ</button></div>
+ <div class="grid3" style="margin:10px 0"><button id="timeoutBtn">⏸️ タイムアウト</button><button id="speedBtn">⏩ 速度 ×${match.speed}</button><button id="skipBtn">⏭️ スキップ</button></div>
  <div class="log" id="matchLog"></div></section>`;
 }
 function bindMatch(){
  $('#timeoutBtn').onclick=showTimeout;
- $('#speedBtn').onclick=e=>{match.speed=match.speed>=3?1:match.speed+1;e.target.textContent='速度 ×'+match.speed};
+ $('#speedBtn').onclick=e=>{match.speed=match.speed>=3?1:match.speed+1;e.target.textContent='⏩ 速度 ×'+match.speed};
  $('#skipBtn').onclick=()=>{match.skip=true};
 }
 function showTimeout(){
  if(!match||match.finished)return;
  if(match.timeoutLeft<=0){alert('タイムアウトは残っていない');return}
  match.paused=true;
- showModal(`<h2>タイムアウト（残り${match.timeoutLeft}）</h2>
- ${[['エースに託す','得点率アップ。エースの疲労が増える'],['全員で回す','パスが回り、シュートが安定する'],['守備を締める','相手の得点率を下げる'],['相手エース対策','エースへの守備を厚くする'],['選手交代','疲れた選手をベンチと替える']].map(([a,b])=>`<button class="choice" data-order="${a}"><b>${a}</b><span>${b}</span></button>`).join('')}`);
+ showModal(`<h2>⏸️ タイムアウト（残り${match.timeoutLeft}）</h2>
+ ${[['⭐ エースに託す','得点率アップ。エースの疲労が増える'],['🤝 全員で回す','パスが回り、シュートが安定する'],['🛡️ 守備を締める','相手の得点率を下げる'],['🎯 相手エース対策','エースへの守備を厚くする'],['🔄 選手交代','疲れた選手をベンチと替える']].map(([a,b])=>`<button class="choice" data-order="${a}"><b>${a}</b><span>${b}</span></button>`).join('')}`);
  document.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>{
-  match.timeoutLeft--;match.order=b.dataset.order;
+  match.timeoutLeft--;match.order=b.dataset.order.replace(/^\S+\s/,'');
   if(match.order==='相手エース対策')match.aceDefense=true;
   if(match.order==='選手交代'){
    const tired=[...S.starters].sort((a,b)=>player(b).fatigue-player(a).fatigue)[0];
@@ -687,7 +694,7 @@ async function runPossession(){
  const points=play.includes('外角')||(match.offense==='アウトサイド'&&Math.random()<.35)?3:2;
  if(skillFire){
   const p=usAttack?shooter:S.starters.map(player).find(x=>x.skill==='ロックダウン')||shooter;
-  const el=$('#skillFlash');if(el)el.innerHTML=`<div class="skillFlash">スキル発動！ ${esc(p.name)}「${esc(p.skill)}」 効果 ${usAttack?'+7%':'相手成功率-5%'}</div>`;
+  const el=$('#skillFlash');if(el)el.innerHTML=`<div class="skillFlash">✨ スキル発動！ ${esc(p.name)}「${esc(p.skill)}」 効果 ${usAttack?'+7%':'相手成功率-5%'}</div>`;
   beep(1180,.12,'triangle',.05);
  }
  await animatePossession(usAttack,shooterIdx,success,points,play);
@@ -717,8 +724,8 @@ async function runPossession(){
 }
 function showTimeoutChoice(){
  match.paused=true;
- showModal(`<h2>クォーター間</h2><p>現在 ${match.score[0]} - ${match.score[1]}</p>
- ${['エースに託す','全員で回す','守備を締める','相手エース対策'].map(x=>`<button class="choice" data-qorder="${x}"><b>${x}</b></button>`).join('')}`);
+ showModal(`<h2>⏸️ クォーター間</h2><p>現在 ${match.score[0]} - ${match.score[1]}</p>
+ ${['⭐ エースに託す','全員で回す','守備を締める','相手エース対策'].map(x=>`<button class="choice" data-qorder="${x}"><b>${x}</b></button>`).join('')}`);
  document.querySelectorAll('[data-qorder]').forEach(b=>b.onclick=()=>{match.order=b.dataset.qorder;if(match.order==='相手エース対策')match.aceDefense=true;matchLog('監督指示：'+match.order);hideModal();match.paused=false});
 }
 function finishMatch(){
@@ -731,8 +738,8 @@ function finishMatch(){
  const oppName=match.opp.name,score=[...match.score];
  match=null;S.matchIndex++;
  save();tab='home';render();
- showModal(`<h2>${win?'勝利！':'敗北'}</h2><div class="resultBig">星屑 ${score[0]} - ${score[1]} ${esc(oppName)}</div>
- <p>${win?'評判+6、部費+110。選手たちが大きく成長した。':'評判+2、部費+60。悔しさを次に活かそう。'}</p>
+ showModal(`<h2>${win?'🏆 勝利！':'😢 敗北'}</h2><div class="resultBig">星屑 ${score[0]} - ${score[1]} ${esc(oppName)}</div>
+ <p>${win?'⭐評判+6、💰部費+110。選手たちが大きく成長した。':'⭐評判+2、💰部費+60。悔しさを次に活かそう。'}</p>
  <button class="primary bigBtn" id="afterMatch">OK</button>`);
  $('#afterMatch').onclick=()=>{
   hideModal();
@@ -770,7 +777,7 @@ function bind(){
  document.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>{if(S.funds>=120){S.funds-=120;S.facilities[b.dataset.upgrade]++;beep(880,.1);render()}});
  const um=$('#upManager');if(um)um.onclick=()=>{if(S.funds>=100){S.funds-=100;S.manager++;render()}};
  const rb=$('#resetBtn');if(rb)rb.onclick=()=>{
-  showModal(`<h2>最初からやり直す？</h2><p>今のセーブは消えます。</p><button class="choice danger" id="resetYes"><b>やり直す</b></button><button class="choice" onclick="hideModal()"><b>キャンセル</b></button>`);
+  showModal(`<h2>🗑️ 最初からやり直す？</h2><p>今のセーブは消えます。</p><button class="choice danger" id="resetYes"><b>やり直す</b></button><button class="choice" onclick="hideModal()"><b>キャンセル</b></button>`);
   $('#resetYes').onclick=()=>{localStorage.removeItem(SAVE_KEY);S=initialState();drawHand();selectedCard=null;hideModal();tab='home';render()};
  };
 }
