@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>栄冠バスケ 星屑高校</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>栄冠バスケ</h1>
+    <p id="subtitle">星屑高校バスケットボール部</p>
+  </div>
+  <button id="muteBtn" class="iconBtn" aria-label="音の切り替え">🔊</button>
+</header>
+
+<main id="app"></main>
+
+<nav id="tabs" aria-label="メニュー">
+  <button data-tab="home" class="active">ホーム</button>
+  <button data-tab="train">練習</button>
+  <button data-tab="lineup">編成</button>
+  <button data-tab="players">選手</button>
+  <button data-tab="club">部活</button>
+  <button data-tab="help">遊び方</button>
+</nav>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div id="modalCard"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
