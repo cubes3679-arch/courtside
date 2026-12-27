@@ -1,6 +1,6 @@
 'use strict';
 const SAVE_KEY='eikan-basket.v1';
-const APP_VERSION='v9';
+const APP_VERSION='v10';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -121,15 +121,24 @@ function avatar(p,size=''){
   <path d="M${40-bodyW} 62 L${26-bodyW/3} 72 L21 80 M${40+bodyW} 62 L${54+bodyW/3} 72 L59 80" stroke="${l.skin}" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="20" cy="81" r="3.8" fill="${l.skin}"/><circle cx="60" cy="81" r="3.8" fill="${l.skin}"/>
   <path d="M35 78 L34 86 M45 78 L46 86" stroke="${l.skin}" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M31 83.5 L37.5 83.5 L37.5 87 L31 87Z M43 83.5 L49.5 83.5 L49.5 87 L43 87Z" fill="#fff"/>
   <path d="M27 89 Q33 85 38 88 L38 92 L27 92 Q25 90 27 89Z" fill="${l.shoe}"/><path d="M43 88 Q48 85 54 89 Q55 92 52 92 L43 92Z" fill="${l.shoe}"/>
+  <path d="M30 88.6 L35 88.2 M31 90.2 L36 89.8 M45 88.2 L50 88.6 M45 89.8 L50 90.2" stroke="rgba(255,255,255,.85)" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M27 91.4 L38 91.4 M43 91.4 L53 91.4" stroke="#fff" stroke-width="1.6"/>
   <path d="M${40-bodyW} 72 L${40+bodyW} 72 L${40+bodyW-1} 80 L42.5 80 L40 75 L37.5 80 L${40-bodyW+1} 80Z" fill="#123a6d"/>
   <path d="M${40-bodyW-1} 56 Q40 50 ${40+bodyW+1} 56 L${40+bodyW} 74 Q40 77 ${40-bodyW} 74Z" fill="url(#${uidSvg}j)"/>
   <path d="M33 53 Q40 58 47 53 L45.5 50.5 Q40 54.5 34.5 50.5Z" fill="#fff"/>
+  <path d="M${40-bodyW+1.5} 57 L${40-bodyW+2.5} 73 M${40+bodyW-1.5} 57 L${40+bodyW-2.5} 73" stroke="#f26b1d" stroke-width="2.2" fill="none"/>
+  <path d="M${40-bodyW} 72.5 L${40+bodyW} 72.5" stroke="rgba(255,255,255,.65)" stroke-width="1.6"/>
+  <circle cx="20" cy="78.5" r="3.4" fill="none" stroke="#f26b1d" stroke-width="2.6"/>
   <text x="40" y="69" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${l.num}</text>
   <circle cx="19" cy="36" r="4" fill="${l.skin}"/><circle cx="61" cy="36" r="4" fill="${l.skin}"/>
   <ellipse cx="40" cy="34" rx="21" ry="20" fill="${l.skin}"/>
   <ellipse cx="28" cy="42" rx="4" ry="2.2" fill="rgba(242,107,29,.25)"/><ellipse cx="52" cy="42" rx="4" ry="2.2" fill="rgba(242,107,29,.25)"/>
   ${hair}
+  <path d="M27 17 Q34 11.5 44 12.5" stroke="rgba(255,255,255,.38)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M25 23 Q31 17 39 16.5" stroke="rgba(255,255,255,.20)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M40 39.5 Q41.6 42 40 43.4" stroke="rgba(154,74,47,.55)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
   ${l.acc==='band'?`<path d="M18 28 Q40 19 62 28 L62 33 Q40 25 18 33Z" fill="#f26b1d"/>`:''}
   <path d="M27 32 Q31 29.5 35 32 M45 32 Q49 29.5 53 32" stroke="${l.hair}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
   <ellipse cx="31" cy="37" rx="2.8" ry="3.8" fill="#fff"/><ellipse cx="49" cy="37" rx="2.8" ry="3.8" fill="#fff"/>
@@ -170,10 +179,10 @@ function statusCards(){
   <div class="stat"><span class="statIcon">🪫</span><b>${Math.round(S.players.reduce((a,p)=>a+p.fatigue,0)/S.players.length)}</b><span>平均疲労</span></div>
  </div>`;
 }
-function boardHtml(){
+function boardHtml(landing=null){
  const sqIcon={white:'·',blue:'📈',red:'🪫',green:'🌿',yellow:'🤝',purple:'✨',match:'🏀'};
- return `<div class="board">${SQUARES.map((t,i)=>`<div class="square sq-${t} ${i===S.day?'now':''} ${i<S.day?'done':''}" title="${SQUARE_INFO[t][0]}：${SQUARE_INFO[t][1]}">${i===S.day?'📍':sqIcon[t]}</div>`).join('')}</div>
- <p class="legend"><span>📍今</span><span>📈効率</span><span>🪫疲労</span><span>🌿回復</span><span>🤝信頼</span><span>✨特訓</span><span>🏀試合</span></p>`;
+ return `<div class="board">${SQUARES.map((t,i)=>`<div class="square sq-${t} ${i===S.day?'now':''} ${i<S.day?'done':''} ${landing!==null&&i>S.day&&i<landing?'path':''} ${i===landing?'landing':''}" title="${i+1}日目 ${SQUARE_INFO[t][0]}：${SQUARE_INFO[t][1]}">${i===landing?'🎯':i===S.day?'📍':sqIcon[t]}<span class="sqDay">${i+1}</span></div>`).join('')}</div>
+ <p class="legend"><span>📍今</span>${landing!==null?'<span>🎯止まるマス</span>':''}<span>📈効率</span><span>🪫疲労</span><span>🌿回復</span><span>🤝信頼</span><span>✨特訓</span><span>🏀試合</span></p>`;
 }
 function viewHome(){
  const focus=player(S.focusId)||S.players[0];
@@ -205,13 +214,15 @@ function viewTrain(){
  const selSummary=sel?(()=>{const land=landingDay(sel),info=SQUARE_INFO[SQUARES[land]];
   return `<div class="selSummary"><b>${sel.icon} ${sel.name}</b> で <b>${land-S.day}日</b>進み、<b>${info[0]}</b>に止まる。${sel.fatigue<0?'🌿疲労が回復する。':'🪫疲労+'+sel.fatigue+'。'}次の試合まであと<b>${md===undefined?'—':md-land}日</b>。</div>`})()
   :`<div class="selSummary muted">👆 カードをタップすると、進む日数と止まるマスがここに出るよ。</div>`;
- return `<section class="card"><h2>🃏 練習カードを選ぶ</h2>${stepBar(0)}
+ const landDay=sel?landingDay(sel):null;
+ return `<section class="card trainCard"><h2>🃏 練習カードを選ぶ</h2>${stepBar(0)}
+ <div class="stickyBoard"><div class="stickyBoardHead"><b>🗓️ 日程カレンダー</b><span>${sel?`🎯 ${landDay+1}日目「${SQUARE_INFO[SQUARES[landDay]][0]}」に止まる`:'カードを選ぶと止まるマスが光る'}</span></div>${boardHtml(landDay)}</div>
  <p class="small">① カードを選ぶ → ② 下のボタンで進む。試合マスは飛び越えず、必ず止まる。</p>
  <div class="hand">${cardHtml}</div>
- ${selSummary}
- <div class="grid2"><button id="swapHand">🔄 手札入替（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>▶️ この練習で進む</button></div></section>
+ <div class="trainActionBar">${selSummary}
+ <div class="grid2"><button id="swapHand">🔄 手札入替（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>▶️ この練習で進む</button></div></div></section>
  <section class="card"><h2>⭐ 注目選手（特に成長する）</h2><div class="grid2">${S.players.map(p=>`<button data-focus="${p.id}" class="${S.focusId===p.id?'primary':''}">${esc(p.name)}<br><span class="small">${p.pos} 総合${rank(overall(p))} ${fatigueIcon(p.fatigue)}${p.fatigue}</span></button>`).join('')}</div></section>
- <section class="card"><h2>🗓️ 日程（📍が今）</h2>${boardHtml()}</section>`;
+`;
 }
 function matchPrepHtml(){
  const opp=OPPONENTS[Math.min(S.matchIndex,OPPONENTS.length-1)];
@@ -536,8 +547,11 @@ function drawCourt(state){
   const jump=-(mot.jump||0);
   const run=Math.sin(mot.phase||0);
   const moving=pose==='run'||pose==='dribble'||pose==='cut';
-  const legSwing=moving?run*8:pose==='defense'?4.5:1.5;
-  x.save();x.translate(px,py);
+  const speedK=clamp((mot.speed||0)*38,0,1);
+  const legSwing=moving?run*(4+speedK*6):pose==='defense'?5.5:1.5;
+  const bob=moving?Math.abs(Math.cos(mot.phase||0))*(1.2+speedK*2.2):0;
+  const crouch=pose==='defense'?3.2:pose==='screen'?2.2:pose==='rebound'?-1:0;
+  x.save();x.translate(px,py-bob+crouch);
   // 影
   x.fillStyle='rgba(70,40,8,.28)';
   x.beginPath();x.ellipse(0,34,19-jump*.25,6,0,0,Math.PI*2);x.fill();
@@ -545,8 +559,10 @@ function drawCourt(state){
   x.lineCap='round';x.lineJoin='round';
   // 脚・ソックス・靴
   const leg=(sx,fx,fy)=>{
+   const kx=(sx+fx)/2+(fx>sx?2.4:-2.4),ky=22-Math.max(0,31-fy)*.35;
    x.strokeStyle=l.skin;x.lineWidth=7;
-   x.beginPath();x.moveTo(sx,13);x.lineTo((sx+fx)/2,23);x.lineTo(fx,fy);x.stroke();
+   x.beginPath();x.moveTo(sx,13);x.quadraticCurveTo(kx,ky,fx,fy);x.stroke();
+   x.fillStyle='rgba(0,0,0,.10)';x.beginPath();x.arc(kx,ky,2.6,0,Math.PI*2);x.fill();
    x.strokeStyle='#fff';x.lineWidth=7;
    x.beginPath();x.moveTo(fx,fy-5);x.lineTo(fx,fy-1);x.stroke();
    x.fillStyle=l.shoe;
@@ -557,9 +573,12 @@ function drawCourt(state){
   leg(6,10+legSwing,31-Math.max(0,-run)*2);
   // 腕（ポーズ別）
   const arm=(sx,hx,hy)=>{
+   const ex=(sx+hx)/2+(hx>sx?2.2:-2.2),ey=(hy-6)/2+4;
    x.strokeStyle=l.skin;x.lineWidth=6.5;
-   x.beginPath();x.moveTo(sx,-6);x.lineTo((sx+hx)/2,(hy-6)/2+3);x.lineTo(hx,hy);x.stroke();
+   x.beginPath();x.moveTo(sx,-6);x.quadraticCurveTo(ex,ey,hx,hy);x.stroke();
    x.fillStyle=l.skin;x.beginPath();x.arc(hx,hy,3.6,0,Math.PI*2);x.fill();
+   x.strokeStyle='rgba(0,0,0,.12)';x.lineWidth=1.2;
+   x.beginPath();x.moveTo(hx-2.4,hy-1);x.lineTo(hx+2.4,hy-1);x.stroke();
   };
   if(pose==='shoot'){arm(-10,-13,-24);arm(10,7,-30)}
   else if(pose==='defense'){arm(-10,-21,-14);arm(10,21,-14)}
@@ -613,6 +632,10 @@ function drawCourt(state){
    x.quadraticCurveTo(-10,-37,-15.5,-29);x.closePath();
   }
   x.fill();
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.lineCap='round';
+  x.beginPath();x.moveTo(-10,-40);x.quadraticCurveTo(-2,-44.5,7,-42.5);x.stroke();
+  x.strokeStyle='rgba(154,74,47,.5)';x.lineWidth=1.1;
+  x.beginPath();x.moveTo(0,-23.5);x.quadraticCurveTo(1.2,-21.6,0,-20.6);x.stroke();
   if(l.acc==='band'){x.fillStyle='#f26b1d';x.beginPath();x.roundRect(-15.5,-36,31,5.5,2.7);x.fill();
    x.fillStyle='rgba(255,255,255,.55)';x.fillRect(-15.5,-35,31,1.4)}
   // 目・眉・口
@@ -670,9 +693,11 @@ function drawCourt(state){
  bg.addColorStop(0,'#ffb27a');bg.addColorStop(.55,'#f26b1d');bg.addColorStop(1,'#c24e0c');
  x.fillStyle=bg;x.beginPath();x.arc(b.x,b.y,11,0,Math.PI*2);x.fill();
  x.strokeStyle='#7c2d12';x.lineWidth=1.8;x.stroke();
- x.beginPath();x.moveTo(b.x-11,b.y);x.lineTo(b.x+11,b.y);x.stroke();
- x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x+6,b.y,b.x,b.y+11);x.stroke();
- x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x-6,b.y,b.x,b.y+11);x.stroke();
+ x.save();x.translate(b.x,b.y);x.rotate((b.spin||0));
+ x.beginPath();x.moveTo(-11,0);x.lineTo(11,0);x.stroke();
+ x.beginPath();x.moveTo(0,-11);x.quadraticCurveTo(6,0,0,11);x.stroke();
+ x.beginPath();x.moveTo(0,-11);x.quadraticCurveTo(-6,0,0,11);x.stroke();
+ x.restore();
 }
 function animatePossession(usAttack,shooterIdx,success,points,playName,skillInfo){
  return new Promise(resolve=>{
@@ -726,6 +751,7 @@ function animatePossession(usAttack,shooterIdx,success,points,playName,skillInfo
    const atk=atkPaths.map((path,i)=>{
     const pos=posAt(path,t),mot=motion('a'+i,pos,dt);
     let jump=0;
+    if(i===shooterIdx&&t>=.52&&t<.58)jump=-Math.sin((t-.52)/.06*Math.PI)*3.4;
     if(i===shooterIdx&&t>=.58&&t<=.84)jump=Math.sin((t-.58)/.26*Math.PI)*17;
     if(t>=.86)jump=Math.sin(clamp((t-.86)/.14,0,1)*Math.PI)*11;
     const pose=(mot.speed<.012&&pos.pose==='run')?'idle':pos.pose;
@@ -739,6 +765,7 @@ function animatePossession(usAttack,shooterIdx,success,points,playName,skillInfo
     const pos={x:tx,y:ty};
     const mot=motion('d'+i,pos,dt);
     let jump=0;
+    if(i===shooterIdx&&t>=.52&&t<.6)jump=-Math.sin((t-.52)/.08*Math.PI)*2.4;
     if(i===shooterIdx&&t>=.6&&t<=.84)jump=Math.sin((t-.6)/.24*Math.PI)*13;
     if(t>=.86)jump=Math.sin(clamp((t-.86)/.14,0,1)*Math.PI)*12;
     return{...pos,...mot,jump,pose:t>=.86?'rebound':'defense',idx:i};
@@ -767,6 +794,7 @@ function animatePossession(usAttack,shooterIdx,success,points,playName,skillInfo
     const k=(t-.84)/.16,side=shooter.x<260?1:-1;
     ball={x:hoop.x+side*(14+k*58),y:hoop.y+(hoop.y<310?k*k*95:-k*k*95)};
    }
+   ball.spin=t*22;
    const net=success&&t>=.84?(t-.84)/.16:0;
    drawCourt({us,them:th,ball,trail,net,netSide:hoop.y<310?'top':'bottom',
     skill:skillInfo&&t>.3&&t<.9?skillInfo:null});
@@ -861,7 +889,7 @@ function finishMatch(){
 }
 function bind(){
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
- document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{selectedCard=+b.dataset.card;beep(520,.05);render()});
+ document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{selectedCard=+b.dataset.card;beep(520,.05);const y=window.scrollY;render();window.scrollTo(0,y)});
  const dt=$('#doTrain');if(dt)dt.onclick=doTraining;
  const sw=$('#swapHand');if(sw)sw.onclick=()=>{if(S.funds>=20){S.funds-=20;S.hand=[];selectedCard=null;drawHand();render()}};
  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focusId=+b.dataset.focus;render()});
