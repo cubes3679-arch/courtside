@@ -72,7 +72,7 @@ function initialState(){
  return {version:1,year:1,day:0,players,starters:[1,2,3,4,5],hand:[],reputation:18,funds:300,facilities:{gym:1,ball:1,medical:1},manager:1,focusId:3,wins:0,losses:0,muted:false,log:['星屑高校に新しい監督が就任した。まずは県大会初勝利を目指そう。'],phase:'board',matchIndex:0,scouts:null,graduates:[]};
 }
 let S=load();
-let tab='home',selectedCard=null,selectedSlot=null,selectedPlayerId=null,match=null,audioCtx=null,prep={offense:'アウトサイド',defense:'マンツーマン'};
+let tab='home',selectedCard=null,selectedSlot=null,selectedPlayerId=null,detailOpen=false,lineupMsg='',match=null,audioCtx=null,prep={offense:'アウトサイド',defense:'マンツーマン'};
 function load(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const s=JSON.parse(raw);uid=Math.max(...s.players.map(p=>p.id))+1;return s}}catch(e){}
  const s=initialState();drawHand(s);return s;
@@ -220,24 +220,73 @@ function matchPrepHtml(){
  <div style="height:12px"></div><button class="accent bigBtn" id="startMatch">試合開始</button>
  <p class="small">編成タブでスタメンを変えられる。試合中はタイムアウトで指示・交代・エース対策ができる。</p></section>`;
 }
+function fatigueBar(v){return `<span class="fatigueBar"><i style="width:${v}%" class="${v>=70?'high':v>=45?'mid':''}"></i></span>`}
 function viewLineup(){
- const posXY={PG:[50,78],SG:[18,58],SF:[82,58],PF:[28,28],C:[62,20]};
- return `<section class="card"><h2>編成</h2><p class="small">コートの選手かベンチを選んで、入れ替えたい選手をタップ。</p>
- <div class="lineupCourt">${S.starters.map((id,i)=>{const p=player(id),pos=POSITIONS[i],[x,y]=posXY[pos];return `<button class="slot ${selectedSlot===i?'selected':''}" style="left:${x}%;top:${y}%" data-slot="${i}">${avatar(p)}<br><b>${pos} ${esc(p.name)}</b><br>適性${aptText(p.aptitude[pos])} 総合${rank(overall(p))} ${conditionText(p.condition)} 疲労${p.fatigue}</button>`}).join('')}</div>
- <h3>ベンチ</h3><div class="bench">${S.players.filter(p=>!S.starters.includes(p.id)).map(p=>`<button data-bench="${p.id}" class="${selectedSlot===p.id?'selected':''}">${avatar(p)}<br>${esc(p.name)}<br>${p.pos} 総合${rank(overall(p))} 疲労${p.fatigue}</button>`).join('')}</div></section>`;
+ const posXY={PG:[50,80],SG:[16,58],SF:[84,58],PF:[27,27],C:[64,18]};
+ const selPos=(typeof selectedSlot==='number'&&selectedSlot<5)?POSITIONS[selectedSlot]:null;
+ const selBench=(typeof selectedSlot==='number'&&selectedSlot>20)?player(selectedSlot):null;
+ const guide=selPos?`① <b>${selPos} ${esc(player(S.starters[selectedSlot]).name)}</b> を選択中。② 入れ替えたいベンチ選手をタップしてください。`
+  :selBench?`① <b>${esc(selBench.name)}</b> を選択中。② 入れたいポジションをコートでタップしてください。`
+  :'入れ替えたい選手をタップしてください。コートからでもベンチからでも選べます。';
+ return `<section class="card"><h2>編成</h2>
+ <p class="lineupGuide ${selectedSlot!==null?'active':''}">${guide}${selectedSlot!==null?' <button class="miniBtn" id="cancelSwap">やめる</button>':''}</p>
+ ${lineupMsg?`<p class="notice">${esc(lineupMsg)}</p>`:''}
+ <div class="lineupCourt">${S.starters.map((id,i)=>{const p=player(id),pos=POSITIONS[i],[x,y]=posXY[pos];return `<button class="slot ${selectedSlot===i?'selected':''} ${selBench?'targetable':''}" style="left:${x}%;top:${y}%" data-slot="${i}">${avatar(p)}<br><b>${pos} ${esc(p.name)}</b><br><span class="slotMeta">適性${aptText(p.aptitude[pos])} 総合<span class="rank sm ${rank(overall(p))}">${rank(overall(p))}</span>${overall(p)}</span><br><span class="slotMeta">${conditionText(p.condition)} 疲労${p.fatigue}</span>${fatigueBar(p.fatigue)}</button>`}).join('')}</div>
+ <h3>ベンチ${selPos?`（${selPos}適性つき）`:''}</h3>
+ <div class="bench">${S.players.filter(p=>!S.starters.includes(p.id)).map(p=>`<div class="benchCard ${selectedSlot===p.id?'selected':''} ${selPos?'targetable':''}">
+  <button class="benchMain" data-bench="${p.id}">${avatar(p)}<b>${esc(p.name)}</b><span class="small">${p.grade}年 ${p.pos}${selPos?` ／ ${selPos}適性${aptText(p.aptitude[selPos])}`:''}</span>
+  <span class="small">総合<span class="rank sm ${rank(overall(p))}">${rank(overall(p))}</span>${overall(p)} ${conditionText(p.condition)}</span>
+  <span class="small">疲労 ${p.fatigue}</span>${fatigueBar(p.fatigue)}</button>
+  <button class="miniBtn" data-detail="${p.id}">詳細を見る</button></div>`).join('')}</div>
+ <h3>スタメン詳細</h3>
+ ${S.starters.map((id,i)=>{const p=player(id);return `<div class="starterRow"><span><b>${POSITIONS[i]}</b> ${esc(p.name)}</span><span class="small">適性${aptText(p.aptitude[POSITIONS[i]])} 総合${rank(overall(p))}${overall(p)} ${conditionText(p.condition)} 疲労${p.fatigue}</span><button class="miniBtn" data-detail="${p.id}">詳細</button></div>`}).join('')}
+ </section>`;
+}
+function growthText(p){
+ const top=[...ABILITIES].sort((a,b)=>p.abilities[b[0]]-p.abilities[a[0]]).slice(0,2).map(x=>x[1]).join('・');
+ const age=p.grade===1?'まだ伸びしろが大きい':p.grade===2?'これからが伸び盛り':'即戦力として頼れる';
+ return `${age}。得意なのは${top}。${p.grade<3?'練習カードで得意分野を伸ばすと一気に化ける。':'試合で結果を残して後輩に背中を見せたい。'}`;
 }
 function playerDetail(p){
- return `<div class="row">${avatar(p,'big')}<div><h2 style="margin:0">${esc(p.name)}</h2><p class="small">${p.grade}年／${p.pos}／背番号${p.look.num}<br>${esc(p.personality)}<br>調子 ${conditionText(p.condition)}　疲労 ${p.fatigue}　信頼 ${p.trust}</p></div></div>
- <h3>能力</h3>${ABILITIES.map(([k,label])=>`<div class="ability"><span>${label}</span><span class="rank ${rank(p.abilities[k])}">${rank(p.abilities[k])}</span><span class="bar"><i style="width:${p.abilities[k]}%"></i></span><b>${p.abilities[k]}</b></div>`).join('')}
- <h3>ポジション適性</h3><p>${POSITIONS.map(pos=>`<span class="chip">${pos} ${aptText(p.aptitude[pos])}</span>`).join('')}</p>
- <h3>スキル一覧</h3><p><span class="chip good">${esc(p.skill)}</span><br><span class="small">${SKILLS[p.skill]||''}</span></p>
- <h3>今季成績</h3><p class="small">${p.stats.pts}得点／${p.stats.reb}リバウンド／${p.stats.ast}アシスト</p>
- <button class="primary" data-focus="${p.id}">注目選手にする</button>`;
+ const idx=S.players.findIndex(x=>x.id===p.id);
+ const prev=S.players[(idx-1+S.players.length)%S.players.length],next=S.players[(idx+1)%S.players.length];
+ const starterIdx=S.starters.indexOf(p.id);
+ return `<section class="card detailCard">
+ <div class="detailTop"><button class="backBtn" id="backToList">← 選手一覧へ戻る</button>
+ <span class="small">${idx+1} / ${S.players.length}人</span></div>
+ <div class="detailHead">${avatar(p,'big')}
+  <div class="detailName"><h2>${esc(p.name)}</h2>
+  <p class="small">${p.grade}年 ／ ${p.pos} ／ 背番号${lookOf(p).num}${starterIdx>=0?` ／ スタメン${POSITIONS[starterIdx]}`:' ／ ベンチ'}</p>
+  <p class="small">${esc(p.personality)}</p>
+  <div class="overallBox"><span>総合</span><span class="rank lg ${rank(overall(p))}">${rank(overall(p))}</span><b>${overall(p)}</b></div>
+  </div></div>
+ <div class="statusGrid">
+  <div><span>調子</span><b>${conditionText(p.condition)}</b></div>
+  <div><span>疲労</span><b>${p.fatigue}</b>${fatigueBar(p.fatigue)}</div>
+  <div><span>信頼</span><b>${p.trust}</b>${fatigueBar(p.trust)}</div>
+  <div><span>注目選手</span><b>${S.focusId===p.id?'★ 設定中':'—'}</b></div>
+ </div>
+ <h3>能力</h3>
+ ${ABILITIES.map(([k,label])=>`<div class="ability"><span>${label}</span><span class="rank ${rank(p.abilities[k])}">${rank(p.abilities[k])}</span><span class="bar"><i style="width:${p.abilities[k]}%"></i></span><b>${p.abilities[k]}</b></div>`).join('')}
+ <h3>ポジション適性</h3>
+ <div class="aptGrid">${POSITIONS.map(pos=>`<div class="${p.aptitude[pos]===3?'best':''}"><span>${pos}</span><b>${aptText(p.aptitude[pos])}</b></div>`).join('')}</div>
+ <h3>スキル</h3>
+ <div class="skillBox"><b>${esc(p.skill)}</b><p class="small">${SKILLS[p.skill]||''}</p></div>
+ <h3>成長傾向</h3><p class="small">${growthText(p)}</p>
+ <h3>今季成績</h3>
+ <div class="statusGrid"><div><span>得点</span><b>${p.stats.pts}</b></div><div><span>リバウンド</span><b>${p.stats.reb}</b></div><div><span>アシスト</span><b>${p.stats.ast}</b></div></div>
+ <button class="primary bigBtn" data-focus="${p.id}">${S.focusId===p.id?'注目選手に設定中':'この選手を注目選手にする'}</button>
+ <div class="detailNav"><button data-player="${prev.id}">← ${esc(prev.name)}</button><button data-player="${next.id}">${esc(next.name)} →</button></div>
+ </section>`;
 }
 function viewPlayers(){
- const p=player(selectedPlayerId)||S.players[0];
- return `<section class="card"><h2>選手一覧</h2>${S.players.map(x=>`<button class="playerRow" data-player="${x.id}">${avatar(x)}<span><b>${esc(x.name)}</b> ${x.grade}年 ${x.pos}<br><span class="small">総合 ${rank(overall(x))} ${overall(x)}／${esc(x.skill)}／疲労${x.fatigue}／${conditionText(x.condition)}</span></span></button>`).join('')}</section>
- <section class="card">${playerDetail(p)}</section>`;
+ if(detailOpen){const p=player(selectedPlayerId)||S.players[0];return playerDetail(p)}
+ return `<section class="card"><h2>選手一覧</h2><p class="small">選手をタップすると詳細画面が開きます。</p>
+ ${S.players.map(x=>{const si=S.starters.indexOf(x.id);return `<button class="playerRow" data-player="${x.id}">${avatar(x)}
+ <span class="playerRowMain"><b>${esc(x.name)}</b> <span class="small">${x.grade}年 ${x.pos}${si>=0?' ／ スタメン'+POSITIONS[si]:''}</span><br>
+ <span class="small">${esc(x.skill)} ／ ${conditionText(x.condition)} ／ 疲労${x.fatigue}</span></span>
+ <span class="playerRowRank"><span class="rank ${rank(overall(x))}">${rank(overall(x))}</span><b>${overall(x)}</b><span class="chev">›</span></span></button>`}).join('')}
+ </section>`;
 }
 function viewClub(){
  const up=(key,label,desc)=>`<div class="between"><div><b>${label} Lv.${S.facilities[key]}</b><br><span class="small">${desc}</span></div><button data-upgrade="${key}" ${S.funds<120?'disabled':''}>部費120で強化</button></div>`;
@@ -697,17 +746,20 @@ function bind(){
  const dt=$('#doTrain');if(dt)dt.onclick=doTraining;
  const sw=$('#swapHand');if(sw)sw.onclick=()=>{if(S.funds>=20){S.funds-=20;S.hand=[];selectedCard=null;drawHand();render()}};
  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focusId=+b.dataset.focus;render()});
- document.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>{selectedPlayerId=+b.dataset.player;render()});
+ document.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>{selectedPlayerId=+b.dataset.player;detailOpen=true;tab='players';render();window.scrollTo(0,0)});
+ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{selectedPlayerId=+b.dataset.detail;detailOpen=true;tab='players';render();window.scrollTo(0,0)});
+ const bl=$('#backToList');if(bl)bl.onclick=()=>{detailOpen=false;render();window.scrollTo(0,0)};
+ const cs=$('#cancelSwap');if(cs)cs.onclick=()=>{selectedSlot=null;lineupMsg='';render()};
  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
   const i=+b.dataset.slot;
-  if(typeof selectedSlot==='number'&&selectedSlot>20){const benchId=selectedSlot;S.starters[i]=benchId;selectedSlot=null}
-  else selectedSlot=i;
+  if(typeof selectedSlot==='number'&&selectedSlot>20){const benchId=selectedSlot,out=player(S.starters[i]);S.starters[i]=benchId;lineupMsg=`${POSITIONS[i]}を${out.name}から${player(benchId).name}に入れ替えました。`;selectedSlot=null;beep(880,.08)}
+  else{selectedSlot=(selectedSlot===i?null:i);lineupMsg=''}
   render();
  });
  document.querySelectorAll('[data-bench]').forEach(b=>b.onclick=()=>{
   const id=+b.dataset.bench;
-  if(typeof selectedSlot==='number'&&selectedSlot<5){S.starters[selectedSlot]=id;selectedSlot=null}
-  else selectedSlot=id;
+  if(typeof selectedSlot==='number'&&selectedSlot<5){const out=player(S.starters[selectedSlot]);S.starters[selectedSlot]=id;lineupMsg=`${POSITIONS[selectedSlot]}を${out.name}から${player(id).name}に入れ替えました。`;selectedSlot=null;beep(880,.08)}
+  else{selectedSlot=(selectedSlot===id?null:id);lineupMsg=''}
   render();
  });
  document.querySelectorAll('[data-offense]').forEach(b=>b.onclick=()=>{prep.offense=b.dataset.offense;render()});
@@ -722,7 +774,7 @@ function bind(){
   $('#resetYes').onclick=()=>{localStorage.removeItem(SAVE_KEY);S=initialState();drawHand();selectedCard=null;hideModal();tab='home';render()};
  };
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(match&&!match.finished)return;tab=b.dataset.tab;beep(440,.04);render()});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(match&&!match.finished)return;tab=b.dataset.tab;if(tab!=='players')detailOpen=false;beep(440,.04);render();window.scrollTo(0,0)});
 $('#muteBtn').onclick=()=>{S.muted=!S.muted;render()};
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!(match&&match.paused))hideModal()});
 window.hideModal=hideModal;
