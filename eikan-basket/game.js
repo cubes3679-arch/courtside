@@ -88,24 +88,76 @@ function beep(freq=660,dur=.08,type='sine',gain=.04){
  if(S.muted)return;
  try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.value=gain;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);o.stop(audioCtx.currentTime+dur)}catch(e){}
 }
+
+function lookOf(p){
+ const l=p.look||{};
+ return {hair:l.hair||'#1f2937',style:l.style??(p.id%4),skin:l.skin||'#f2c29b',num:l.num||p.id,scale:l.scale||1,acc:l.acc||'none',
+  shoe:l.shoe||['#e11d48','#2563eb','#f59e0b','#059669','#7c3aed','#111827'][p.id%6],
+  face:l.face??(p.id%3),eyes:l.eyes??(p.id%3)};
+}
 function avatar(p,size=''){
- const l=p.look,hairPaths=[
-  'M18 22 Q26 4 34 22 L32 14 Q26 10 20 14 Z',
-  'M17 24 Q18 5 27 6 Q38 7 35 25 L31 15 Q25 11 20 16 Z',
-  'M16 22 L22 7 L27 15 L32 6 L36 22 L31 15 Q26 12 20 16 Z',
-  'M18 20 Q26 8 34 20 L34 13 Q26 9 18 13 Z'
- ];
- return `<svg class="avatar ${size}" viewBox="0 0 52 58" aria-label="${esc(p.name)}">
-  <ellipse cx="26" cy="54" rx="13" ry="3" fill="rgba(0,0,0,.16)"/>
-  <path d="M17 34 L11 48 M35 34 L41 48" stroke="${l.skin}" stroke-width="6" stroke-linecap="round"/>
-  <path d="M20 40 L18 53 M32 40 L35 53" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
-  <path d="M17 29 Q26 24 35 29 L37 43 Q26 47 15 43 Z" fill="#1769d6"/>
-  <text x="26" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${l.num}</text>
-  <circle cx="26" cy="19" r="11" fill="${l.skin}"/>
-  <path d="${hairPaths[l.style]||hairPaths[0]}" fill="${l.hair}"/>
-  ${l.acc==='band'?'<rect x="15" y="15" width="22" height="4" rx="2" fill="#f26b1d"/>':''}
-  ${l.acc==='glasses'?'<circle cx="21" cy="20" r="4" fill="none" stroke="#111" stroke-width="1.4"/><circle cx="31" cy="20" r="4" fill="none" stroke="#111" stroke-width="1.4"/><path d="M25 20 H27" stroke="#111"/>':'<circle cx="22" cy="20" r="1.3" fill="#111"/><circle cx="30" cy="20" r="1.3" fill="#111"/>'}
-  <path d="M22 25 Q26 28 30 25" fill="none" stroke="#8a4b2a" stroke-width="1.5" stroke-linecap="round"/>
+ const l=lookOf(p),uidSvg='g'+p.id+'_'+size;
+ const hairBack=[
+  `<path d="M24 34 Q22 12 40 10 Q58 12 56 34 L52 30 Q54 18 40 16 Q26 18 28 30 Z" fill="${l.hair}"/>`,
+  `<path d="M23 38 Q20 10 40 8 Q61 10 57 40 L52 34 Q55 18 43 15 L40 24 L35 14 Q27 18 28 34 Z" fill="${l.hair}"/>`,
+  `<path d="M23 34 L28 10 L36 20 L42 7 L48 19 L56 12 L57 34 L51 27 Q40 20 29 27 Z" fill="${l.hair}"/>`,
+  `<path d="M25 32 Q27 13 40 12 Q53 13 55 32 L50 29 Q50 19 40 18 Q30 19 30 29 Z" fill="${l.hair}"/>`
+ ][l.style%4];
+ const faceShape=[
+  'M27 25 Q27 45 40 47 Q53 45 53 25 Q53 15 40 15 Q27 15 27 25Z',
+  'M28 24 Q29 44 40 48 Q51 44 52 24 Q52 15 40 15 Q28 15 28 24Z',
+  'M26 26 Q28 43 40 46 Q52 43 54 26 Q54 15 40 15 Q26 15 26 26Z'
+ ][l.face%3];
+ const eyeY=31,eyeShapes=[
+  `<ellipse cx="34" cy="${eyeY}" rx="2.2" ry="3" fill="#fff"/><ellipse cx="46" cy="${eyeY}" rx="2.2" ry="3" fill="#fff"/><circle cx="34" cy="${eyeY+.4}" r="1.5" fill="#17202a"/><circle cx="46" cy="${eyeY+.4}" r="1.5" fill="#17202a"/><circle cx="34.6" cy="${eyeY-.4}" r=".5" fill="#fff"/><circle cx="46.6" cy="${eyeY-.4}" r=".5" fill="#fff"/>`,
+  `<path d="M31 ${eyeY} Q34 ${eyeY-2.4} 37 ${eyeY}" stroke="#17202a" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M43 ${eyeY} Q46 ${eyeY-2.4} 49 ${eyeY}" stroke="#17202a" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="34" cy="${eyeY+.8}" r="1.2" fill="#17202a"/><circle cx="46" cy="${eyeY+.8}" r="1.2" fill="#17202a"/>`,
+  `<path d="M31 ${eyeY-1} L37 ${eyeY+1} M43 ${eyeY+1} L49 ${eyeY-1}" stroke="#17202a" stroke-width="1.8" stroke-linecap="round"/><circle cx="34" cy="${eyeY+1.4}" r="1.2" fill="#17202a"/><circle cx="46" cy="${eyeY+1.4}" r="1.2" fill="#17202a"/>`
+ ][l.eyes%3];
+ const browY=l.eyes===2?26.5:27.5;
+ const mouth=p.condition>=1?`<path d="M35 40 Q40 44 45 40" stroke="#9a4a2f" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+  :p.condition<=-1?`<path d="M36 42 Q40 39.5 44 42" stroke="#9a4a2f" stroke-width="1.7" fill="none" stroke-linecap="round"/>`
+  :`<path d="M36.5 40.5 Q40 42 43.5 40.5" stroke="#9a4a2f" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+ const bodyW=13+(l.scale-1)*18, hipY=72;
+ return `<svg class="avatar ${size}" viewBox="0 0 80 96" aria-label="${esc(p.name)}" role="img">
+  <defs>
+   <linearGradient id="${uidSvg}j" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7de1"/><stop offset=".55" stop-color="#1769d6"/><stop offset="1" stop-color="#0b4f9e"/></linearGradient>
+   <linearGradient id="${uidSvg}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#000000" stop-opacity=".08"/></linearGradient>
+  </defs>
+  <ellipse cx="40" cy="91" rx="19" ry="4" fill="rgba(23,32,42,.20)"/>
+  ${p.id%3===0
+   ?`<path d="M${40-bodyW+3} 55 L${24-bodyW/3} 70 L20 78" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M${40+bodyW-3} 55 L${56+bodyW/3} 68 L61 60" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <circle cx="20" cy="79" r="4" fill="${l.skin}"/><circle cx="61" cy="59" r="4" fill="${l.skin}"/>`
+   :p.id%3===1
+   ?`<path d="M${40-bodyW+3} 55 L${22-bodyW/3} 64 L17 55" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M${40+bodyW-3} 55 L${58+bodyW/3} 70 L63 78" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <circle cx="17" cy="54" r="4" fill="${l.skin}"/><circle cx="63" cy="79" r="4" fill="${l.skin}"/>`
+   :`<path d="M${40-bodyW+3} 55 L${25-bodyW/3} 72 L29 80" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M${40+bodyW-3} 55 L${55+bodyW/3} 72 L51 80" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <circle cx="29" cy="81" r="4" fill="${l.skin}"/><circle cx="51" cy="81" r="4" fill="${l.skin}"/>`}
+  ${l.acc==='band'?`<path d="M55 66 L59 62" stroke="#f26b1d" stroke-width="5" stroke-linecap="round"/>`:''}
+  <path d="M34 ${hipY} L31 84 M46 ${hipY} L50 84" stroke="${l.skin}" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M31 80 L30 85 M50 80 L51 85" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M23 88 Q30 84 36 87 L36 91 L23 91 Q21 89 23 88Z" fill="${l.shoe}"/><path d="M45 87 Q52 84 58 88 Q59 91 56 91 L45 91Z" fill="${l.shoe}"/>
+  <path d="M23 90 H36 M45 90 H57" stroke="#fff" stroke-width="1.6"/>
+  <path d="M${40-bodyW} 66 L${40+bodyW} 66 L${40+bodyW-2} 76 L43 76 L40 70 L37 76 L${40-bodyW+2} 76Z" fill="#123a6d"/>
+  <path d="M${40-bodyW} 66 L${40+bodyW} 66" stroke="#f26b1d" stroke-width="2.4"/>
+  <path d="M${40-bodyW-2} 50 Q40 43 ${40+bodyW+2} 50 L${40+bodyW} 68 Q40 72 ${40-bodyW} 68Z" fill="url(#${uidSvg}j)"/>
+  <path d="M${40-bodyW-2} 50 Q40 43 ${40+bodyW+2} 50 L${40+bodyW} 68 Q40 72 ${40-bodyW} 68Z" fill="url(#${uidSvg}s)"/>
+  <path d="M31 47 Q40 54 49 47 L47 44 Q40 49 33 44Z" fill="#fff"/>
+  <path d="M${40-bodyW-1} 51 L${40-bodyW+3} 67 M${40+bodyW+1} 51 L${40+bodyW-3} 67" stroke="#f26b1d" stroke-width="2.2"/>
+  <text x="40" y="64" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width=".4">${l.num}</text>
+  <rect x="36" y="42" width="8" height="7" rx="3" fill="${l.skin}"/>
+  <circle cx="26.5" cy="31" r="3.2" fill="${l.skin}"/><circle cx="53.5" cy="31" r="3.2" fill="${l.skin}"/>
+  <path d="${faceShape}" fill="${l.skin}"/>
+  <ellipse cx="31" cy="37" rx="3" ry="1.7" fill="rgba(242,107,29,.20)"/><ellipse cx="49" cy="37" rx="3" ry="1.7" fill="rgba(242,107,29,.20)"/>
+  ${hairBack}
+  ${l.acc==='band'?`<path d="M25 24 Q40 17 55 24 L55 28 Q40 22 25 28Z" fill="#f26b1d"/><path d="M25 25 Q40 19 55 25" stroke="#ffb27a" stroke-width="1.4" fill="none"/>`:''}
+  <path d="M30.5 ${browY} Q34 ${browY-1.6} 37.5 ${browY} M42.5 ${browY} Q46 ${browY-1.6} 49.5 ${browY}" stroke="${l.hair}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+  ${eyeShapes}
+  <path d="M40 33 L39 37 Q40 38 41.4 37.4" stroke="rgba(122,72,40,.55)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  ${mouth}
+  ${l.acc==='glasses'?`<g fill="rgba(255,255,255,.10)" stroke="#17202a" stroke-width="1.7"><rect x="29" y="27" width="9.5" height="8" rx="2.5"/><rect x="41.5" y="27" width="9.5" height="8" rx="2.5"/><path d="M38.5 30 H41.5 M29 29 L25.5 27 M51 29 L54.5 27"/></g>`:''}
  </svg>`;
 }
 function drawHand(state=S){
@@ -341,47 +393,193 @@ function teamPower(){
   return sum+overall(p)+(p.aptitude[POSITIONS[i]]-2)*3+p.condition*2-p.fatigue*.12;
  },0)/5;
 }
+
 function drawCourt(state){
  const c=$('#court');if(!c)return;const x=c.getContext('2d');
- x.clearRect(0,0,520,620);
- x.fillStyle='#e8b06d';x.fillRect(0,0,520,620);
- x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3;x.strokeRect(18,18,484,584);
- x.beginPath();x.arc(260,310,62,0,Math.PI*2);x.stroke();
+ const W=520,H=620;
+ x.clearRect(0,0,W,H);
+ // 木目フロア
+ const floor=x.createLinearGradient(0,0,0,H);
+ floor.addColorStop(0,'#eebd7f');floor.addColorStop(.5,'#e3aa68');floor.addColorStop(1,'#d99a55');
+ x.fillStyle=floor;x.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){
+  x.fillStyle=i%2?'rgba(255,255,255,.055)':'rgba(122,72,20,.045)';
+  x.fillRect(i*(W/14),0,W/14,H);
+ }
+ x.strokeStyle='rgba(146,90,35,.20)';x.lineWidth=1;
+ for(let i=1;i<14;i++){x.beginPath();x.moveTo(i*(W/14),0);x.lineTo(i*(W/14),H);x.stroke()}
+ for(let y=38;y<H;y+=76){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}
+ // ペイントエリア
+ x.fillStyle='rgba(23,105,214,.34)';x.fillRect(185,18,150,150);x.fillRect(185,452,150,150);
+ x.fillStyle='rgba(242,107,29,.20)';
+ x.beginPath();x.arc(260,310,62,0,Math.PI*2);x.fill();
+ // ライン
+ x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=3.5;
+ x.strokeRect(18,18,484,584);
  x.beginPath();x.moveTo(18,310);x.lineTo(502,310);x.stroke();
+ x.beginPath();x.arc(260,310,62,0,Math.PI*2);x.stroke();
  x.strokeRect(185,18,150,150);x.strokeRect(185,452,150,150);
- x.beginPath();x.arc(260,70,58,0,Math.PI);x.stroke();
- x.beginPath();x.arc(260,550,58,Math.PI,Math.PI*2);x.stroke();
- x.fillStyle='#fff';x.fillRect(238,42,44,6);x.fillRect(238,572,44,6);
- x.strokeStyle='#d92d20';x.beginPath();x.arc(260,58,17,0,Math.PI*2);x.stroke();
- x.beginPath();x.arc(260,562,17,0,Math.PI*2);x.stroke();
- const drawPlayer=(p,px,py,color,isUs)=>{
-  const s=(p.look?.scale||1);
-  x.save();x.translate(px,py);x.scale(s,s);
-  x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(0,24,15,5,0,0,Math.PI*2);x.fill();
-  x.strokeStyle=p.look?.skin||'#f2c29b';x.lineWidth=6;x.lineCap='round';
-  const run=Math.sin(Date.now()/90+px)*5;
-  x.beginPath();x.moveTo(-6,8);x.lineTo(-11,20+run);x.moveTo(6,8);x.lineTo(11,20-run);x.stroke();
-  x.fillStyle=color;x.beginPath();x.roundRect(-11,-8,22,22,6);x.fill();
-  x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText(p.look?.num||'',0,7);
-  x.fillStyle=p.look?.skin||'#f2c29b';x.beginPath();x.arc(0,-18,10,0,Math.PI*2);x.fill();
-  x.fillStyle=p.look?.hair||'#111';x.beginPath();x.arc(0,-22,10,Math.PI,Math.PI*2);x.fill();
-  if(p.look?.acc==='band'){x.fillStyle='#f26b1d';x.fillRect(-10,-24,20,4)}
-  x.restore();
-  x.fillStyle='#17202a';x.font='bold 11px sans-serif';x.textAlign='center';
-  x.fillText(isUs?p.name.split(' ')[0]:p.name,px,py+38);
+ x.beginPath();x.arc(260,168,58,0,Math.PI);x.stroke();
+ x.beginPath();x.arc(260,452,58,Math.PI,Math.PI*2);x.stroke();
+ // 3ポイントライン
+ x.beginPath();x.moveTo(52,18);x.lineTo(52,118);x.arc(260,58,218,Math.PI*.82,Math.PI*.18,true);x.lineTo(468,18);x.stroke();
+ x.beginPath();x.moveTo(52,602);x.lineTo(52,502);x.arc(260,562,218,Math.PI*1.18,Math.PI*1.82,true);x.lineTo(468,602);x.stroke();
+ // ロゴ
+ x.save();x.translate(260,310);x.rotate(-Math.PI/2);
+ x.fillStyle='rgba(255,255,255,.55)';x.font='900 19px sans-serif';x.textAlign='center';
+ x.fillText('HOSHIKUZU',0,6);x.restore();
+ // ゴール
+ const hoop=(hy,dir)=>{
+  x.fillStyle='rgba(255,255,255,.92)';x.strokeStyle='#7c8aa0';x.lineWidth=2.5;
+  const by=dir>0?hy-26:hy+8;
+  x.beginPath();x.roundRect(226,by,68,18,3);x.fill();x.stroke();
+  x.strokeStyle='#d92d20';x.lineWidth=3.5;
+  x.beginPath();x.ellipse(260,hy,17,6,0,0,Math.PI*2);x.stroke();
+  x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1.4;
+  for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(260+i*7,hy+3);x.lineTo(260+i*3.4,hy+dir*17);x.stroke()}
+  x.beginPath();x.ellipse(260,hy+dir*17,8,3,0,0,Math.PI*2);x.stroke();
  };
- state.us.forEach((o,i)=>drawPlayer(player(S.starters[i]),o.x,o.y,'#1769d6',true));
- state.them.forEach((o,i)=>drawPlayer(o.p,o.x,o.y,match.opp.color,false));
- if(state.trail){x.strokeStyle='rgba(242,107,29,.75)';x.lineWidth=3;x.setLineDash([6,5]);x.beginPath();x.moveTo(state.trail[0],state.trail[1]);x.quadraticCurveTo((state.trail[0]+state.ball.x)/2,Math.min(state.trail[1],state.ball.y)-70,state.ball.x,state.ball.y);x.stroke();x.setLineDash([])}
- x.fillStyle='#f26b1d';x.beginPath();x.arc(state.ball.x,state.ball.y,10,0,Math.PI*2);x.fill();
- x.strokeStyle='#7c2d12';x.lineWidth=2;x.stroke();x.beginPath();x.moveTo(state.ball.x-10,state.ball.y);x.lineTo(state.ball.x+10,state.ball.y);x.stroke();
+ hoop(58,1);hoop(562,-1);
+
+ const drawPlayer=(p,px,py,color,isUs,pose)=>{
+  const l=lookOf(p),sc=(l.scale||1)*1.12;
+  const jump=pose==='shoot'?-13:pose==='rebound'?-9:0;
+  const run=Math.sin(Date.now()/85+px*.7+py*.3);
+  const legSwing=pose==='run'||pose==='dribble'?run*7:pose==='defense'?3:1.5;
+  x.save();x.translate(px,py);
+  // 影
+  x.fillStyle='rgba(70,40,8,.28)';
+  x.beginPath();x.ellipse(0,34,19-jump*.25,6,0,0,Math.PI*2);x.fill();
+  x.translate(0,jump);x.scale(sc,sc);
+  x.lineCap='round';x.lineJoin='round';
+  // 脚・ソックス・靴
+  const leg=(sx,fx,fy)=>{
+   x.strokeStyle=l.skin;x.lineWidth=7;
+   x.beginPath();x.moveTo(sx,13);x.lineTo((sx+fx)/2,23);x.lineTo(fx,fy);x.stroke();
+   x.strokeStyle='#fff';x.lineWidth=7;
+   x.beginPath();x.moveTo(fx,fy-5);x.lineTo(fx,fy-1);x.stroke();
+   x.fillStyle=l.shoe;
+   x.beginPath();x.roundRect(fx-8,fy-2,17,6,3);x.fill();
+   x.fillStyle='#fff';x.fillRect(fx-8,fy+2.6,17,1.8);
+  };
+  leg(-6,-10-legSwing,31-Math.max(0,run)*2);
+  leg(6,10+legSwing,31-Math.max(0,-run)*2);
+  // 腕（ポーズ別）
+  const arm=(sx,hx,hy)=>{
+   x.strokeStyle=l.skin;x.lineWidth=6.5;
+   x.beginPath();x.moveTo(sx,-6);x.lineTo((sx+hx)/2,(hy-6)/2+3);x.lineTo(hx,hy);x.stroke();
+   x.fillStyle=l.skin;x.beginPath();x.arc(hx,hy,3.6,0,Math.PI*2);x.fill();
+  };
+  if(pose==='shoot'){arm(-10,-13,-24);arm(10,7,-30)}
+  else if(pose==='defense'){arm(-10,-21,-14);arm(10,21,-14)}
+  else if(pose==='rebound'){arm(-10,-15,-27);arm(10,15,-27)}
+  else if(pose==='dribble'){arm(-10,-17,6+run*3);arm(10,16,12-run*4)}
+  else if(pose==='pass'){arm(-10,-4,-16);arm(10,15,-15)}
+  else{arm(-10,-16,7+run*4);arm(10,16,7-run*4)}
+  if(l.acc==='band'){x.strokeStyle='#f26b1d';x.lineWidth=4.5;
+   x.beginPath();x.moveTo(13,1);x.lineTo(15,5);x.stroke()}
+  // ショーツ
+  x.fillStyle=isUs?'#123a6d':color;
+  x.beginPath();
+  x.moveTo(-12,4);x.lineTo(12,4);x.lineTo(13,17);x.lineTo(3,17);x.lineTo(0,10);
+  x.lineTo(-3,17);x.lineTo(-13,17);x.closePath();x.fill();
+  x.fillStyle='rgba(0,0,0,.16)';x.fillRect(-12,4,24,3);
+  x.fillStyle=isUs?'#f26b1d':'#fff';x.fillRect(-12,15.4,25,1.8);
+  // ユニフォーム
+  const jersey=x.createLinearGradient(-12,-14,12,8);
+  jersey.addColorStop(0,color);jersey.addColorStop(1,isUs?'#0b4f9e':'rgba(0,0,0,.28)');
+  x.fillStyle=jersey;
+  x.beginPath();
+  x.moveTo(-12,-11);x.quadraticCurveTo(0,-16,12,-11);x.lineTo(11,7);
+  x.quadraticCurveTo(0,10,-11,7);x.closePath();x.fill();
+  x.strokeStyle=isUs?'#f26b1d':'rgba(255,255,255,.85)';x.lineWidth=2;
+  x.beginPath();x.moveTo(-11,-10);x.lineTo(-10,6);x.moveTo(11,-10);x.lineTo(10,6);x.stroke();
+  x.strokeStyle='#fff';x.lineWidth=2.4;
+  x.beginPath();x.arc(0,-13,6.5,Math.PI*.15,Math.PI*.85);x.stroke();
+  x.fillStyle='#fff';x.font='900 13px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(l.num,0,0);
+  // 首・耳・顔
+  x.fillStyle=l.skin;x.fillRect(-3.4,-19,6.8,6);
+  x.beginPath();x.arc(-10.5,-25,3,0,Math.PI*2);x.arc(10.5,-25,3,0,Math.PI*2);x.fill();
+  x.beginPath();x.ellipse(0,-26,10.5,11.5,0,0,Math.PI*2);x.fill();
+  x.fillStyle='rgba(242,107,29,.20)';
+  x.beginPath();x.ellipse(-6.5,-21,2.6,1.5,0,0,Math.PI*2);
+  x.ellipse(6.5,-21,2.6,1.5,0,0,Math.PI*2);x.fill();
+  // 髪型
+  x.fillStyle=l.hair;x.beginPath();
+  if(l.style===1){
+   x.moveTo(-11,-27);x.quadraticCurveTo(-12,-40,0,-40);x.quadraticCurveTo(13,-40,11,-26);
+   x.lineTo(7,-31);x.lineTo(3,-25);x.lineTo(-2,-32);x.lineTo(-7,-26);x.closePath();
+  }else if(l.style===2){
+   x.moveTo(-11,-26);x.lineTo(-7,-41);x.lineTo(-2,-32);x.lineTo(3,-43);x.lineTo(7,-32);
+   x.lineTo(12,-38);x.lineTo(11,-26);x.quadraticCurveTo(0,-33,-11,-26);x.closePath();
+  }else if(l.style===3){
+   x.arc(0,-29,11,Math.PI,Math.PI*2);x.lineTo(11,-28);x.quadraticCurveTo(0,-34,-11,-28);x.closePath();
+  }else{
+   x.arc(0,-28,11.4,Math.PI*.95,Math.PI*2.05);x.quadraticCurveTo(6,-33,0,-32);
+   x.quadraticCurveTo(-7,-33,-11,-27);x.closePath();
+  }
+  x.fill();
+  if(l.acc==='band'){x.fillStyle='#f26b1d';x.beginPath();x.roundRect(-11,-32,22,4.6,2.3);x.fill();
+   x.fillStyle='rgba(255,255,255,.55)';x.fillRect(-11,-31.2,22,1.2)}
+  // 目・眉・口
+  x.strokeStyle=l.hair;x.lineWidth=1.5;
+  x.beginPath();x.moveTo(-6.5,-27.5);x.quadraticCurveTo(-4,-28.8,-1.8,-27.5);
+  x.moveTo(1.8,-27.5);x.quadraticCurveTo(4,-28.8,6.5,-27.5);x.stroke();
+  x.fillStyle='#17202a';
+  x.beginPath();x.ellipse(-4,-24.6,1.35,1.9,0,0,Math.PI*2);
+  x.ellipse(4,-24.6,1.35,1.9,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#fff';
+  x.beginPath();x.arc(-3.6,-25.3,.45,0,Math.PI*2);x.arc(4.4,-25.3,.45,0,Math.PI*2);x.fill();
+  x.strokeStyle='#9a4a2f';x.lineWidth=1.4;
+  x.beginPath();
+  if(pose==='shoot'||pose==='rebound'){x.arc(0,-19.5,2.2,0,Math.PI*2)}
+  else{x.moveTo(-2.6,-19.8);x.quadraticCurveTo(0,-18.2,2.6,-19.8)}
+  x.stroke();
+  if(l.acc==='glasses'){
+   x.strokeStyle='#17202a';x.lineWidth=1.4;
+   x.beginPath();x.roundRect(-7.6,-28,6.8,5.6,1.8);x.stroke();
+   x.beginPath();x.roundRect(.8,-28,6.8,5.6,1.8);x.stroke();
+   x.beginPath();x.moveTo(-.8,-25.6);x.lineTo(.8,-25.6);x.stroke();
+  }
+  x.restore();
+  // 名前プレート
+  const label=isUs?p.name.split(' ')[0]:p.name;
+  x.font='800 11.5px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  const tw=x.measureText(label).width+14;
+  x.fillStyle=isUs?'rgba(18,41,77,.88)':'rgba(255,255,255,.90)';
+  x.beginPath();x.roundRect(px-tw/2,py+39,tw,17,8.5);x.fill();
+  x.fillStyle=isUs?'#fff':'#3a2a18';x.fillText(label,px,py+48);
+ };
+ const sorted=[
+  ...state.us.map((o,i)=>({o,p:player(S.starters[i]),color:'#1769d6',isUs:true})),
+  ...state.them.map(o=>({o,p:o.p,color:match.opp.color,isUs:false}))
+ ].sort((a,b)=>a.o.y-b.o.y);
+ sorted.forEach(({o,p,color,isUs})=>drawPlayer(p,o.x,o.y,color,isUs,o.pose||'run'));
+ if(state.trail){
+  x.strokeStyle='rgba(242,107,29,.8)';x.lineWidth=3;x.setLineDash([7,6]);
+  x.beginPath();x.moveTo(state.trail[0],state.trail[1]);
+  x.quadraticCurveTo((state.trail[0]+state.ball.x)/2,Math.min(state.trail[1],state.ball.y)-78,state.ball.x,state.ball.y);
+  x.stroke();x.setLineDash([]);
+ }
+ // ボール（影・継ぎ目・ハイライト）
+ const b=state.ball;
+ x.fillStyle='rgba(70,40,8,.30)';
+ x.beginPath();x.ellipse(b.x,b.y+16,11,3.6,0,0,Math.PI*2);x.fill();
+ const bg=x.createRadialGradient(b.x-4,b.y-5,2,b.x,b.y,12);
+ bg.addColorStop(0,'#ffb27a');bg.addColorStop(.55,'#f26b1d');bg.addColorStop(1,'#c24e0c');
+ x.fillStyle=bg;x.beginPath();x.arc(b.x,b.y,11,0,Math.PI*2);x.fill();
+ x.strokeStyle='#7c2d12';x.lineWidth=1.8;x.stroke();
+ x.beginPath();x.moveTo(b.x-11,b.y);x.lineTo(b.x+11,b.y);x.stroke();
+ x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x+6,b.y,b.x,b.y+11);x.stroke();
+ x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x-6,b.y,b.x,b.y+11);x.stroke();
 }
 function animatePossession(usAttack,shooterIdx,success,points,playName){
  return new Promise(resolve=>{
   if(match.skip)return resolve();
   const baseUs=[{x:260,y:500},{x:120,y:420},{x:400,y:420},{x:180,y:330},{x:340,y:330}];
   const baseThem=[{x:260,y:180},{x:140,y:240},{x:380,y:240},{x:200,y:140},{x:320,y:140}];
-  const them=baseThem.map((o,i)=>({...o,p:{name:i===1?match.opp.ace.split(' ')[0]:'相手'+(i+1),look:{num:i+4,hair:'#111',skin:'#f2c29b',scale:1,acc:'none'}}}));
+  const them=baseThem.map((o,i)=>({...o,p:{id:900+i,name:i===1?match.opp.ace.split(' ')[0]:'相手'+(i+1),condition:0,look:{num:[4,7,9,11,15][i],hair:['#111827','#374151','#7c2d12','#1e3a8a','#4b5563'][i],style:i%4,skin:['#f2c29b','#e8b088','#f6cfae','#d99a6c','#f0bd93'][i],scale:[.95,1.02,1,1.08,1.14][i],acc:i===1?'band':i===3?'glasses':'none',shoe:['#111827','#e11d48','#2563eb','#f59e0b','#059669'][i]}}}));
   const start=performance.now(),dur=2100/match.speed;
   const shooter=usAttack?baseUs[shooterIdx]:baseThem[shooterIdx];
   const hoop=usAttack?{x:260,y:58}:{x:260,y:562};
@@ -389,13 +587,19 @@ function animatePossession(usAttack,shooterIdx,success,points,playName){
    if(match.skip)return resolve();
    if(match.paused){requestAnimationFrame(frame);return}
    const t=clamp((now-start)/dur,0,1);
+   const phase=t<.3?'dribble':t<.45?'pass':t<.88?'shoot':'rebound';
    const us=baseUs.map((o,i)=>{
     const move=usAttack?Math.sin(t*Math.PI)*(i===shooterIdx?-70:(i%2?35:-35)):Math.sin(t*Math.PI)*(i%2?22:-22);
-    return{x:o.x+move,y:o.y+(usAttack?-Math.sin(t*Math.PI)*(i===shooterIdx?120:45):Math.sin(t*Math.PI)*35)};
+    const pose=usAttack?(i===shooterIdx?phase:i===0&&t<.3?'dribble':t>=.88?'rebound':'run')
+                       :(i===shooterIdx&&t>=.45?'defense':t>=.88?'rebound':'defense');
+    return{x:o.x+move,y:o.y+(usAttack?-Math.sin(t*Math.PI)*(i===shooterIdx?120:45):Math.sin(t*Math.PI)*35),pose};
    });
-   const th=them.map((o,i)=>({...o,x:o.x+Math.sin(t*Math.PI)*(i%2?-28:28),y:o.y+(usAttack?Math.sin(t*Math.PI)*28:-Math.sin(t*Math.PI)*(i===shooterIdx?120:40))}));
+   const th=them.map((o,i)=>({...o,x:o.x+Math.sin(t*Math.PI)*(i%2?-28:28),y:o.y+(usAttack?Math.sin(t*Math.PI)*28:-Math.sin(t*Math.PI)*(i===shooterIdx?120:40)),
+    pose:!usAttack?(i===shooterIdx?phase:i===0&&t<.3?'dribble':t>=.88?'rebound':'run')
+                   :(i===shooterIdx&&t>=.45?'defense':t>=.88?'rebound':'defense')}));
    let ball;
-   if(t<.45){const from=usAttack?us[0]:th[0],to=usAttack?us[shooterIdx]:th[shooterIdx];ball={x:from.x+(to.x-from.x)*(t/.45),y:from.y+(to.y-from.y)*(t/.45)}}
+   if(t<.3){const h=usAttack?us[0]:th[0];ball={x:h.x+17,y:h.y+18-Math.abs(Math.sin(t*22))*17}}
+   else if(t<.45){const from=usAttack?us[0]:th[0],to=usAttack?us[shooterIdx]:th[shooterIdx],k=(t-.3)/.15;ball={x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k-24}}
    else{const k=(t-.45)/.55;ball={x:shooter.x+(hoop.x-shooter.x)*k,y:shooter.y+(hoop.y-shooter.y)*k-Math.sin(k*Math.PI)*75}}
    drawCourt({us,them:th,ball,trail:t>.45?[shooter.x,shooter.y]:null});
    if(t<1)requestAnimationFrame(frame);else resolve();
