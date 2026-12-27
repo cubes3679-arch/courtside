@@ -1,6 +1,6 @@
 'use strict';
 const SAVE_KEY='eikan-basket.v1';
-const APP_VERSION='v8';
+const APP_VERSION='v9';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -146,6 +146,11 @@ function drawHand(state=S){
  }
 }
 function nextMatchDay(){return [13,27,41,55].find(d=>d>=S.day)}
+function landingDay(card){const md=nextMatchDay();return Math.min(59,md===undefined?S.day+card.days:Math.min(md,S.day+card.days))}
+function stepBar(active){
+ const steps=[['🃏','練習を選ぶ'],['📈','結果を見る'],['🏀','試合']];
+ return `<div class="stepBar">${steps.map(([ic,label],i)=>`<span class="step ${i===active?'now':i<active?'done':''}">${ic} ${label}</span>${i<2?'<span class="stepArrow">→</span>':''}`).join('')}</div>`;
+}
 function render(){
  $('#muteBtn').textContent=S.muted?'🔇':'🔊';
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
@@ -173,7 +178,7 @@ function boardHtml(){
 function viewHome(){
  const focus=player(S.focusId)||S.players[0];
  const md=nextMatchDay(),opp=OPPONENTS[Math.min(S.matchIndex,OPPONENTS.length-1)];
- return `<section class="card"><h2>🧭 次にやること</h2>
+ return `<section class="card"><h2>🧭 次にやること</h2>${stepBar(S.day===md?2:0)}
  ${S.phase==='scout'?`<p class="notice">卒業式が終わった。特待生スカウトで新入生を選ぼう。</p><button class="primary bigBtn" id="goScout">🔭 スカウトを見る</button>`
  :S.day===md?`<p class="notice">今日は公式戦。相手は${opp.name}（${opp.style}）。編成と作戦を確認しよう。</p><button class="accent bigBtn" id="goMatchPrep">🏀 試合準備へ</button>`
  :`<p class="notice">練習カードを選んで日程を進めよう。止まったマスでイベントが起こる。</p><button class="primary bigBtn" data-go="train">🃏 練習カードを選ぶ</button>`}
@@ -186,11 +191,27 @@ function viewTrain(){
  if(S.phase==='scout')return `<section class="card"><h2>🔭 スカウト</h2><p>新入生を選んで翌年へ進もう。</p><button class="primary bigBtn" id="goScout">🔭 スカウトを見る</button></section>`;
  const md=nextMatchDay();
  if(S.day===md)return matchPrepHtml();
- return `<section class="card"><h2>🃏 練習カードを選ぶ</h2><p class="small">カードの日数だけ進み、止まったマスのイベントが発生する。注目選手は成長しやすい。</p>
- <div class="hand">${S.hand.map((c,i)=>`<button class="practiceCard ${selectedCard===i?'selected':''}" data-card="${i}"><span class="days">📅 ${c.days}日</span><b>${c.icon} ${c.name}</b><p>${c.text}</p><p>${c.fatigue<0?'🌿 回復':'🪫 疲労'} ${c.fatigue>0?'+':''}${c.fatigue}${c.ability?`　${ABILITY_ICON[c.ability]}`:''}</p></button>`).join('')}</div>
- <div style="height:10px"></div><div class="grid2"><button id="swapHand">🔄 手札を入れ替える（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>▶️ この練習で進む</button></div></section>
- <section class="card"><h2>⭐ 注目選手</h2><div class="grid2">${S.players.map(p=>`<button data-focus="${p.id}" class="${S.focusId===p.id?'primary':''}">${esc(p.name)}<br><span class="small">${p.pos} 総合${rank(overall(p))} ${fatigueIcon(p.fatigue)}${p.fatigue}</span></button>`).join('')}</div></section>
- <section class="card"><h2>🗓️ 日程</h2>${boardHtml()}</section>`;
+ const focus=player(S.focusId);
+ const cardHtml=S.hand.map((c,i)=>{
+  const land=landingDay(c),sq=SQUARES[land],info=SQUARE_INFO[sq];
+  const sqIcon={white:'⬜',blue:'📈',red:'🪫',green:'🌿',yellow:'🤝',purple:'✨',match:'🏀'}[sq];
+  return `<button class="practiceCard ${selectedCard===i?'selected':''}" data-card="${i}">
+   <span class="days">📅 ${c.days}日進む</span><b>${c.icon} ${c.name}</b><p>${c.text}</p>
+   <p class="landInfo">➡️ ${land+1}日目 ${sqIcon} <b>${info[0]}</b><br><span class="small">${info[1]}</span></p>
+   <p>${c.fatigue<0?'🌿 疲労回復':'🪫 疲労'} ${c.fatigue>0?'+':''}${c.fatigue}${c.ability?`　${ABILITY_ICON[c.ability]} ${ABILITIES.find(([k])=>k===c.ability)[1]}↑`:''}</p>
+   <p class="small">⭐ ${esc(focus.name)}が特に成長</p></button>`;
+ }).join('');
+ const sel=selectedCard!==null?S.hand[selectedCard]:null;
+ const selSummary=sel?(()=>{const land=landingDay(sel),info=SQUARE_INFO[SQUARES[land]];
+  return `<div class="selSummary"><b>${sel.icon} ${sel.name}</b> で <b>${land-S.day}日</b>進み、<b>${info[0]}</b>に止まる。${sel.fatigue<0?'🌿疲労が回復する。':'🪫疲労+'+sel.fatigue+'。'}次の試合まであと<b>${md===undefined?'—':md-land}日</b>。</div>`})()
+  :`<div class="selSummary muted">👆 カードをタップすると、進む日数と止まるマスがここに出るよ。</div>`;
+ return `<section class="card"><h2>🃏 練習カードを選ぶ</h2>${stepBar(0)}
+ <p class="small">① カードを選ぶ → ② 下のボタンで進む。試合マスは飛び越えず、必ず止まる。</p>
+ <div class="hand">${cardHtml}</div>
+ ${selSummary}
+ <div class="grid2"><button id="swapHand">🔄 手札入替（部費20）</button><button class="primary" id="doTrain" ${selectedCard===null?'disabled':''}>▶️ この練習で進む</button></div></section>
+ <section class="card"><h2>⭐ 注目選手（特に成長する）</h2><div class="grid2">${S.players.map(p=>`<button data-focus="${p.id}" class="${S.focusId===p.id?'primary':''}">${esc(p.name)}<br><span class="small">${p.pos} 総合${rank(overall(p))} ${fatigueIcon(p.fatigue)}${p.fatigue}</span></button>`).join('')}</div></section>
+ <section class="card"><h2>🗓️ 日程（📍が今）</h2>${boardHtml()}</section>`;
 }
 function matchPrepHtml(){
  const opp=OPPONENTS[Math.min(S.matchIndex,OPPONENTS.length-1)];
@@ -376,11 +397,12 @@ function doTraining(){
  addLog(`${card.name}で${S.day-start}日進んだ。${SQUARE_INFO[type][0]}に止まった。`);
  beep(740,.09);setTimeout(()=>beep(980,.1),90);
  save();render();
- showModal(`<h2>${card.icon} ${card.name}</h2><p>${S.day-start}日進んで、<b>${SQUARE_INFO[type][0]}</b>に止まった。</p>
+ showModal(`<div>${stepBar(1)}<h2>${card.icon} ${card.name}の結果</h2><p>${S.day-start}日進んで、<b>${SQUARE_INFO[type][0]}</b>に止まった。</p>
  ${growths.map(g=>`<p class="notice">${esc(g.name)}の${label} ${g.before} → <b>${g.after}</b>（${rank(g.after)}）</p>`).join('')}
  ${events.map(x=>`<p>${esc(x)}</p>`).join('')}
  <p class="small">「${esc(focus.name)}：${choice(['いい練習だった！','次も頼むよ、監督。','体が軽くなってきた。','試合で見せます。'])}」</p>
- <button class="primary bigBtn" onclick="hideModal()">OK</button>`);
+ ${S.day===nextMatchDay()?'<button class="accent bigBtn" id="resultNext">🏀 試合準備へ</button>':'<button class="primary bigBtn" id="resultNext">🃏 次の練習を選ぶ</button>'}</div>`);
+ const rn=$('#resultNext');if(rn)rn.onclick=()=>{hideModal();tab='train';render();window.scrollTo(0,0)};
 }
 function showScout(){
  if(!S.scouts){
@@ -497,27 +519,29 @@ function drawCourt(state){
  x.fillText('HOSHIKUZU',0,6);x.restore();
  // ゴール
  const hoop=(hy,dir)=>{
+  const sway=(state.net&&((dir>0)===(state.netSide==='top')))?Math.sin(state.net*Math.PI*3)*(1-state.net)*7:0;
   x.fillStyle='rgba(255,255,255,.92)';x.strokeStyle='#7c8aa0';x.lineWidth=2.5;
   const by=dir>0?hy-26:hy+8;
   x.beginPath();x.roundRect(226,by,68,18,3);x.fill();x.stroke();
   x.strokeStyle='#d92d20';x.lineWidth=3.5;
   x.beginPath();x.ellipse(260,hy,17,6,0,0,Math.PI*2);x.stroke();
   x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1.4;
-  for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(260+i*7,hy+3);x.lineTo(260+i*3.4,hy+dir*17);x.stroke()}
-  x.beginPath();x.ellipse(260,hy+dir*17,8,3,0,0,Math.PI*2);x.stroke();
+  for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(260+i*7,hy+3);x.quadraticCurveTo(260+i*5+sway*.6,hy+dir*10,260+i*3.4+sway,hy+dir*17);x.stroke()}
+  x.beginPath();x.ellipse(260+sway,hy+dir*17,8,3,0,0,Math.PI*2);x.stroke();
  };
  hoop(58,1);hoop(562,-1);
 
- const drawPlayer=(p,px,py,color,isUs,pose)=>{
+ const drawPlayer=(p,px,py,color,isUs,pose,mot={})=>{
   const l=lookOf(p),sc=(l.scale||1)*1.05;
-  const jump=pose==='shoot'?-13:pose==='rebound'?-9:0;
-  const run=Math.sin(Date.now()/85+px*.7+py*.3);
-  const legSwing=pose==='run'||pose==='dribble'?run*7:pose==='defense'?3:1.5;
+  const jump=-(mot.jump||0);
+  const run=Math.sin(mot.phase||0);
+  const moving=pose==='run'||pose==='dribble'||pose==='cut';
+  const legSwing=moving?run*8:pose==='defense'?4.5:1.5;
   x.save();x.translate(px,py);
   // 影
   x.fillStyle='rgba(70,40,8,.28)';
   x.beginPath();x.ellipse(0,34,19-jump*.25,6,0,0,Math.PI*2);x.fill();
-  x.translate(0,jump);x.scale(sc,sc);
+  x.translate(0,jump);x.rotate(mot.lean||0);x.scale(sc*(mot.face||1),sc);
   x.lineCap='round';x.lineJoin='round';
   // 脚・ソックス・靴
   const leg=(sx,fx,fy)=>{
@@ -542,6 +566,8 @@ function drawCourt(state){
   else if(pose==='rebound'){arm(-10,-15,-27);arm(10,15,-27)}
   else if(pose==='dribble'){arm(-10,-17,6+run*3);arm(10,16,12-run*4)}
   else if(pose==='pass'){arm(-10,-4,-16);arm(10,15,-15)}
+  else if(pose==='screen'){arm(-10,-8,-2);arm(10,8,-2)}
+  else if(pose==='catch'){arm(-10,-14,-18);arm(10,14,-18)}
   else{arm(-10,-16,7+run*4);arm(10,16,7-run*4)}
   if(l.acc==='band'){x.strokeStyle='#f26b1d';x.lineWidth=4.5;
    x.beginPath();x.moveTo(13,1);x.lineTo(15,5);x.stroke()}
@@ -622,7 +648,14 @@ function drawCourt(state){
   ...state.us.map((o,i)=>({o,p:player(S.starters[i]),color:'#1769d6',isUs:true})),
   ...state.them.map(o=>({o,p:o.p,color:match.opp.color,isUs:false}))
  ].sort((a,b)=>a.o.y-b.o.y);
- sorted.forEach(({o,p,color,isUs})=>drawPlayer(p,o.x,o.y,color,isUs,o.pose||'run'));
+ sorted.forEach(({o,p,color,isUs})=>{
+  if(state.skill&&state.skill.isUs===isUs&&state.skill.idx===o.idx){
+   x.strokeStyle='rgba(242,107,29,.95)';x.lineWidth=3.5;
+   x.beginPath();x.ellipse(o.x,o.y+33,26+Math.sin(Date.now()/90)*3,8,0,0,Math.PI*2);x.stroke();
+   x.fillStyle='#f26b1d';x.font='900 15px sans-serif';x.textAlign='center';x.fillText('✨',o.x,o.y-58);
+  }
+  drawPlayer(p,o.x,o.y,color,isUs,o.pose||'run',o);
+ });
  if(state.trail){
   x.strokeStyle='rgba(242,107,29,.8)';x.lineWidth=3;x.setLineDash([7,6]);
   x.beginPath();x.moveTo(state.trail[0],state.trail[1]);
@@ -641,34 +674,102 @@ function drawCourt(state){
  x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x+6,b.y,b.x,b.y+11);x.stroke();
  x.beginPath();x.moveTo(b.x,b.y-11);x.quadraticCurveTo(b.x-6,b.y,b.x,b.y+11);x.stroke();
 }
-function animatePossession(usAttack,shooterIdx,success,points,playName){
+function animatePossession(usAttack,shooterIdx,success,points,playName,skillInfo){
  return new Promise(resolve=>{
   if(match.skip)return resolve();
-  const baseUs=[{x:260,y:500},{x:120,y:420},{x:400,y:420},{x:180,y:330},{x:340,y:330}];
-  const baseThem=[{x:260,y:180},{x:140,y:240},{x:380,y:240},{x:200,y:140},{x:320,y:140}];
-  const them=baseThem.map((o,i)=>({...o,p:{id:900+i,name:i===1?match.opp.ace.split(' ')[0]:'相手'+(i+1),condition:0,look:{num:[4,7,9,11,15][i],hair:['#111827','#374151','#7c2d12','#1e3a8a','#4b5563'][i],style:i%4,skin:['#f2c29b','#e8b088','#f6cfae','#d99a6c','#f0bd93'][i],scale:[.95,1.02,1,1.08,1.14][i],acc:i===1?'band':i===3?'glasses':'none',shoe:['#111827','#e11d48','#2563eb','#f59e0b','#059669'][i]}}}));
-  const start=performance.now(),dur=2100/match.speed;
-  const shooter=usAttack?baseUs[shooterIdx]:baseThem[shooterIdx];
-  const hoop=usAttack?{x:260,y:58}:{x:260,y:562};
+  const dir=usAttack?-1:1;               // 攻める方向（上=-1 / 下=+1）
+  const hoop={x:260,y:usAttack?58:562};
+  const Y=v=>usAttack?v:620-v;           // 上攻め基準のyを反転
+  const fast=playName==='速攻';
+  const dur=(fast?2300:3000)/match.speed;
+  const smooth=k=>k*k*(3-2*k);
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  // 攻撃側の役割別ウェイポイント [時刻, x, y(上攻め基準), ポーズ]
+  const spots=[[260,470],[105,330],[415,330],[175,235],[345,235]];
+  const shooterSpot=spots[shooterIdx];
+  const screenIdx=shooterIdx===4?3:4;
+  const atkPaths=spots.map((sp,i)=>{
+   const start=fast?[260+i*8-16,560-Math.abs(i-2)*18]:[sp[0]+(i-2)*14,sp[1]+95];
+   if(i===0)return[[0,...start,'dribble'],[.2,260,385,'dribble'],[.34,252,352,'dribble'],[.44,238,338,'pass'],[.58,205,315,'cut'],[.78,190,300,'run'],[1,205,318,'run']];
+   if(i===shooterIdx){
+    const cutX=shooterSpot[0]+(shooterSpot[0]<260?55:-55);
+    return[[0,...start,'run'],[.2,sp[0],sp[1]+18,'run'],[.36,cutX,sp[1]-28,'cut'],[.47,shooterSpot[0],shooterSpot[1]-6,'catch'],[.56,shooterSpot[0],shooterSpot[1]-16,'dribble'],[.63,shooterSpot[0],shooterSpot[1]-20,'shoot'],[.8,shooterSpot[0],shooterSpot[1]-12,'shoot'],[1,shooterSpot[0]+(shooterSpot[0]<260?26:-26),165,'rebound']];
+   }
+   if(i===screenIdx)return[[0,...start,'run'],[.24,sp[0],sp[1],'run'],[.38,shooterSpot[0]+(shooterSpot[0]<260?-30:30),shooterSpot[1]+16,'screen'],[.52,shooterSpot[0]+(shooterSpot[0]<260?-24:24),shooterSpot[1]-34,'cut'],[.75,245,180,'run'],[1,232,158,'rebound']];
+   return[[0,...start,'run'],[.22,sp[0],sp[1],'run'],[.42,sp[0]+(sp[0]<260?-22:22),sp[1]-14,'cut'],[.62,sp[0],sp[1]+6,'run'],[.8,sp[0]+(sp[0]<260?30:-30),205,'run'],[1,sp[0]+(sp[0]<260?44:-44),168,'rebound']];
+  });
+  const posAt=(path,t)=>{
+   let a=path[0],b=path[path.length-1];
+   for(let i=0;i<path.length-1;i++)if(t>=path[i][0]&&t<=path[i+1][0]){a=path[i];b=path[i+1];break}
+   const k=b[0]===a[0]?0:smooth(clamp((t-a[0])/(b[0]-a[0]),0,1));
+   return{x:lerp(a[1],b[1],k),y:Y(lerp(a[2],b[2],k)),pose:t<b[0]-.02?a[3]:b[3]};
+  };
+  const themBase=[{x:260,y:180},{x:140,y:240},{x:380,y:240},{x:200,y:140},{x:320,y:140}];
+  const them=themBase.map((o,i)=>({...o,p:{id:900+i,name:i===1?match.opp.ace.split(' ')[0]:'相手'+(i+1),condition:0,look:{num:[4,7,9,11,15][i],hair:['#111827','#374151','#7c2d12','#1e3a8a','#4b5563'][i],style:i%4,skin:['#f2c29b','#e8b088','#f6cfae','#d99a6c','#f0bd93'][i],scale:[.95,1.02,1,1.08,1.14][i],acc:i===1?'band':i===3?'glasses':'none',shoe:['#111827','#e11d48','#2563eb','#f59e0b','#059669'][i]}}}));
+  const prev={};
+  const motion=(key,pos,dt)=>{
+   const pr=prev[key]||{...pos,phase:Math.random()*6};
+   const dx=pos.x-pr.x,dy=pos.y-pr.y,dist=Math.hypot(dx,dy);
+   const phase=pr.phase+dist*.16;
+   const lean=clamp(dx*.004,-.16,.16);
+   const face=dx<-1.2?-1:dx>1.2?1:(pr.face||1);
+   prev[key]={...pos,phase,face};
+   return{phase,lean,face,speed:dt?dist/dt:0};
+  };
+  let startT=performance.now(),lastT=startT,pauseAcc=0,pauseStart=null;
   function frame(now){
    if(match.skip)return resolve();
-   if(match.paused){requestAnimationFrame(frame);return}
-   const t=clamp((now-start)/dur,0,1);
-   const phase=t<.3?'dribble':t<.45?'pass':t<.88?'shoot':'rebound';
-   const us=baseUs.map((o,i)=>{
-    const move=usAttack?Math.sin(t*Math.PI)*(i===shooterIdx?-70:(i%2?35:-35)):Math.sin(t*Math.PI)*(i%2?22:-22);
-    const pose=usAttack?(i===shooterIdx?phase:i===0&&t<.3?'dribble':t>=.88?'rebound':'run')
-                       :(i===shooterIdx&&t>=.45?'defense':t>=.88?'rebound':'defense');
-    return{x:o.x+move,y:o.y+(usAttack?-Math.sin(t*Math.PI)*(i===shooterIdx?120:45):Math.sin(t*Math.PI)*35),pose};
+   if(match.paused){if(!pauseStart)pauseStart=now;requestAnimationFrame(frame);return}
+   if(pauseStart){pauseAcc+=now-pauseStart;pauseStart=null;lastT=now}
+   const t=clamp((now-startT-pauseAcc)/dur,0,1);
+   const dt=Math.max(1,now-lastT);lastT=now;
+   const atk=atkPaths.map((path,i)=>{
+    const pos=posAt(path,t),mot=motion('a'+i,pos,dt);
+    let jump=0;
+    if(i===shooterIdx&&t>=.58&&t<=.84)jump=Math.sin((t-.58)/.26*Math.PI)*17;
+    if(t>=.86)jump=Math.sin(clamp((t-.86)/.14,0,1)*Math.PI)*11;
+    const pose=(mot.speed<.012&&pos.pose==='run')?'idle':pos.pose;
+    return{...pos,...mot,jump,pose,idx:i};
    });
-   const th=them.map((o,i)=>({...o,x:o.x+Math.sin(t*Math.PI)*(i%2?-28:28),y:o.y+(usAttack?Math.sin(t*Math.PI)*28:-Math.sin(t*Math.PI)*(i===shooterIdx?120:40)),
-    pose:!usAttack?(i===shooterIdx?phase:i===0&&t<.3?'dribble':t>=.88?'rebound':'run')
-                   :(i===shooterIdx&&t>=.45?'defense':t>=.88?'rebound':'defense')}));
-   let ball;
-   if(t<.3){const h=usAttack?us[0]:th[0];ball={x:h.x+17,y:h.y+18-Math.abs(Math.sin(t*22))*17}}
-   else if(t<.45){const from=usAttack?us[0]:th[0],to=usAttack?us[shooterIdx]:th[shooterIdx],k=(t-.3)/.15;ball={x:from.x+(to.x-from.x)*k,y:from.y+(to.y-from.y)*k-24}}
-   else{const k=(t-.45)/.55;ball={x:shooter.x+(hoop.x-shooter.x)*k,y:shooter.y+(hoop.y-shooter.y)*k-Math.sin(k*Math.PI)*75}}
-   drawCourt({us,them:th,ball,trail:t>.45?[shooter.x,shooter.y]:null});
+   // 守備：マーク相手とゴールの間、ドライブにはヘルプ、パスにはローテーション
+   const def=atk.map((a,i)=>{
+    const help=(t>.4&&t<.68&&(i===3||i===4))?.34:.16;
+    const tx=lerp(a.x,hoop.x,help)+(i===shooterIdx&&t>.44?0:(i%2?10:-10));
+    const ty=lerp(a.y,hoop.y,help+.08);
+    const pos={x:tx,y:ty};
+    const mot=motion('d'+i,pos,dt);
+    let jump=0;
+    if(i===shooterIdx&&t>=.6&&t<=.84)jump=Math.sin((t-.6)/.24*Math.PI)*13;
+    if(t>=.86)jump=Math.sin(clamp((t-.86)/.14,0,1)*Math.PI)*12;
+    return{...pos,...mot,jump,pose:t>=.86?'rebound':'defense',idx:i};
+   });
+   const us=usAttack?atk:def, th=usAttack?def.map((d,i)=>({...them[i],...d})):atk.map((a,i)=>({...them[i],...a}));
+   // ボール
+   let ball,trail=null;
+   const handler=atk[0],shooter=atk[shooterIdx];
+   if(t<.44){
+    const bounce=Math.abs(Math.sin(t*dur/105));
+    ball={x:handler.x+17*(handler.face||1),y:handler.y+26-bounce*19};
+   }else if(t<.52){
+    const k=smooth((t-.44)/.08);
+    ball={x:lerp(handler.x,shooter.x,k),y:lerp(handler.y-14,shooter.y-16,k)-Math.sin(k*Math.PI)*26};
+   }else if(t<.63){
+    const bounce=Math.abs(Math.sin(t*dur/105));
+    ball={x:shooter.x+16*(shooter.face||1),y:shooter.y+24-bounce*17};
+   }else if(t<.84){
+    const k=(t-.63)/.21;
+    ball={x:lerp(shooter.x,hoop.x,k),y:lerp(shooter.y-38,hoop.y,k)-Math.sin(k*Math.PI)*88};
+    trail=[shooter.x,shooter.y-38];
+   }else if(success){
+    const k=(t-.84)/.16;
+    ball={x:hoop.x+Math.sin(k*9)*3,y:hoop.y+(hoop.y<310?6+k*46:-6-k*46)};
+   }else{
+    const k=(t-.84)/.16,side=shooter.x<260?1:-1;
+    ball={x:hoop.x+side*(14+k*58),y:hoop.y+(hoop.y<310?k*k*95:-k*k*95)};
+   }
+   const net=success&&t>=.84?(t-.84)/.16:0;
+   drawCourt({us,them:th,ball,trail,net,netSide:hoop.y<310?'top':'bottom',
+    skill:skillInfo&&t>.3&&t<.9?skillInfo:null});
    if(t<1)requestAnimationFrame(frame);else resolve();
   }
   requestAnimationFrame(frame);
@@ -708,7 +809,7 @@ async function runPossession(){
   const el=$('#skillFlash');if(el)el.innerHTML=`<div class="skillFlash">✨ スキル発動！ ${esc(p.name)}「${esc(p.skill)}」 効果 ${usAttack?'+7%':'相手成功率-5%'}</div>`;
   beep(1180,.12,'triangle',.05);
  }
- await animatePossession(usAttack,shooterIdx,success,points,play);
+ await animatePossession(usAttack,shooterIdx,success,points,play,skillFire?{isUs:usAttack,idx:shooterIdx}:null);
  if(success){
   match.score[usAttack?0:1]+=points;
   if(usAttack){shooter.stats.pts+=points;const ast=player(S.starters[0]);if(ast.id!==shooter.id)ast.stats.ast++}
