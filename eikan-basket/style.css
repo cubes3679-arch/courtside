@@ -199,3 +199,11 @@ canvas{display:block;width:100%;height:auto;border-radius:12px;background:#e3aa6
 .ability{grid-template-columns:104px 36px 1fr 36px}
 .practiceCard .days{font-size:17px}
 @media(max-width:420px){.ability{grid-template-columns:96px 34px 1fr 32px}.tabIcon{font-size:18px}}
+.filterBox{background:#f1f6fd;border:1px solid #d7e6f7;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.filterRow{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.filterLabel{flex:0 0 92px;font-weight:800;font-size:13px;color:#17457e}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{border:1.5px solid #b9d2ee;background:#fff;color:#17457e;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;min-height:34px}
+.chip.active{background:#1769d6;color:#fff;border-color:#1769d6}
+.sortSelect{flex:1;min-width:130px;padding:8px 10px;border:1.5px solid #b9d2ee;border-radius:10px;font-size:14px;font-weight:700;color:#17457e;background:#fff;min-height:38px}
+@media(max-width:480px){.filterLabel{flex-basis:100%}.chip{padding:6px 10px}}

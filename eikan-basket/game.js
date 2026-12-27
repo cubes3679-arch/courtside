@@ -74,6 +74,7 @@ function initialState(){
 }
 let S=load();
 let tab='home',selectedCard=null,selectedSlot=null,selectedPlayerId=null,detailOpen=false,lineupMsg='',match=null,audioCtx=null,prep={offense:'アウトサイド',defense:'マンツーマン'};
+let playerFilter={grade:'all',pos:'all',role:'all',state:'all'},playerSort={key:'overall',dir:-1};
 function load(){
  try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const s=JSON.parse(raw);uid=Math.max(...s.players.map(p=>p.id))+1;return s}}catch(e){}
  const s=initialState();drawHand(s);return s;
@@ -103,67 +104,38 @@ function lookOf(p){
 }
 function avatar(p,size=''){
  const l=lookOf(p),uidSvg='g'+p.id+'_'+size;
- const hairBack=[
-  `<path d="M24 34 Q22 12 40 10 Q58 12 56 34 L52 30 Q54 18 40 16 Q26 18 28 30 Z" fill="${l.hair}"/>`,
-  `<path d="M23 38 Q20 10 40 8 Q61 10 57 40 L52 34 Q55 18 43 15 L40 24 L35 14 Q27 18 28 34 Z" fill="${l.hair}"/>`,
-  `<path d="M23 34 L28 10 L36 20 L42 7 L48 19 L56 12 L57 34 L51 27 Q40 20 29 27 Z" fill="${l.hair}"/>`,
-  `<path d="M25 32 Q27 13 40 12 Q53 13 55 32 L50 29 Q50 19 40 18 Q30 19 30 29 Z" fill="${l.hair}"/>`
+ const hair=[
+  `<path d="M18 40 Q14 8 40 7 Q66 8 62 40 L56 34 Q58 17 40 15 Q22 17 24 34Z" fill="${l.hair}"/>`,
+  `<path d="M17 44 Q13 7 40 6 Q68 7 63 46 L56 37 Q59 18 46 14 L40 26 L33 13 Q23 18 24 37Z" fill="${l.hair}"/>`,
+  `<path d="M17 40 L24 8 L34 22 L41 5 L48 21 L58 10 L63 40 L55 31 Q40 23 25 31Z" fill="${l.hair}"/>`,
+  `<path d="M20 38 Q22 11 40 10 Q58 11 60 38 L54 34 Q54 20 40 19 Q26 20 26 34Z" fill="${l.hair}"/>`
  ][l.style%4];
- const faceShape=[
-  'M27 25 Q27 45 40 47 Q53 45 53 25 Q53 15 40 15 Q27 15 27 25Z',
-  'M28 24 Q29 44 40 48 Q51 44 52 24 Q52 15 40 15 Q28 15 28 24Z',
-  'M26 26 Q28 43 40 46 Q52 43 54 26 Q54 15 40 15 Q26 15 26 26Z'
- ][l.face%3];
- const eyeY=31,eyeShapes=[
-  `<ellipse cx="34" cy="${eyeY}" rx="2.2" ry="3" fill="#fff"/><ellipse cx="46" cy="${eyeY}" rx="2.2" ry="3" fill="#fff"/><circle cx="34" cy="${eyeY+.4}" r="1.5" fill="#17202a"/><circle cx="46" cy="${eyeY+.4}" r="1.5" fill="#17202a"/><circle cx="34.6" cy="${eyeY-.4}" r=".5" fill="#fff"/><circle cx="46.6" cy="${eyeY-.4}" r=".5" fill="#fff"/>`,
-  `<path d="M31 ${eyeY} Q34 ${eyeY-2.4} 37 ${eyeY}" stroke="#17202a" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M43 ${eyeY} Q46 ${eyeY-2.4} 49 ${eyeY}" stroke="#17202a" stroke-width="1.7" fill="none" stroke-linecap="round"/><circle cx="34" cy="${eyeY+.8}" r="1.2" fill="#17202a"/><circle cx="46" cy="${eyeY+.8}" r="1.2" fill="#17202a"/>`,
-  `<path d="M31 ${eyeY-1} L37 ${eyeY+1} M43 ${eyeY+1} L49 ${eyeY-1}" stroke="#17202a" stroke-width="1.8" stroke-linecap="round"/><circle cx="34" cy="${eyeY+1.4}" r="1.2" fill="#17202a"/><circle cx="46" cy="${eyeY+1.4}" r="1.2" fill="#17202a"/>`
- ][l.eyes%3];
- const browY=l.eyes===2?26.5:27.5;
- const mouth=p.condition>=1?`<path d="M35 40 Q40 44 45 40" stroke="#9a4a2f" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
-  :p.condition<=-1?`<path d="M36 42 Q40 39.5 44 42" stroke="#9a4a2f" stroke-width="1.7" fill="none" stroke-linecap="round"/>`
-  :`<path d="M36.5 40.5 Q40 42 43.5 40.5" stroke="#9a4a2f" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
- const bodyW=13+(l.scale-1)*18, hipY=72;
+ const mouth=p.condition>=1?`<path d="M34 45 Q40 50 46 45" stroke="#9a4a2f" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+  :p.condition<=-1?`<path d="M35 48 Q40 44.5 45 48" stroke="#9a4a2f" stroke-width="2" fill="none" stroke-linecap="round"/>`
+  :`<path d="M35.5 46 Q40 48 44.5 46" stroke="#9a4a2f" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+ const bodyW=11+(l.scale-1)*14;
  return `<svg class="avatar ${size}" viewBox="0 0 80 96" aria-label="${esc(p.name)}" role="img">
-  <defs>
-   <linearGradient id="${uidSvg}j" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7de1"/><stop offset=".55" stop-color="#1769d6"/><stop offset="1" stop-color="#0b4f9e"/></linearGradient>
-   <linearGradient id="${uidSvg}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#000000" stop-opacity=".08"/></linearGradient>
-  </defs>
-  <ellipse cx="40" cy="91" rx="19" ry="4" fill="rgba(23,32,42,.20)"/>
-  ${p.id%3===0
-   ?`<path d="M${40-bodyW+3} 55 L${24-bodyW/3} 70 L20 78" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <path d="M${40+bodyW-3} 55 L${56+bodyW/3} 68 L61 60" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <circle cx="20" cy="79" r="4" fill="${l.skin}"/><circle cx="61" cy="59" r="4" fill="${l.skin}"/>`
-   :p.id%3===1
-   ?`<path d="M${40-bodyW+3} 55 L${22-bodyW/3} 64 L17 55" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <path d="M${40+bodyW-3} 55 L${58+bodyW/3} 70 L63 78" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <circle cx="17" cy="54" r="4" fill="${l.skin}"/><circle cx="63" cy="79" r="4" fill="${l.skin}"/>`
-   :`<path d="M${40-bodyW+3} 55 L${25-bodyW/3} 72 L29 80" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <path d="M${40+bodyW-3} 55 L${55+bodyW/3} 72 L51 80" stroke="${l.skin}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-     <circle cx="29" cy="81" r="4" fill="${l.skin}"/><circle cx="51" cy="81" r="4" fill="${l.skin}"/>`}
-  ${l.acc==='band'?`<path d="M55 66 L59 62" stroke="#f26b1d" stroke-width="5" stroke-linecap="round"/>`:''}
-  <path d="M34 ${hipY} L31 84 M46 ${hipY} L50 84" stroke="${l.skin}" stroke-width="7.5" stroke-linecap="round"/>
-  <path d="M31 80 L30 85 M50 80 L51 85" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
-  <path d="M23 88 Q30 84 36 87 L36 91 L23 91 Q21 89 23 88Z" fill="${l.shoe}"/><path d="M45 87 Q52 84 58 88 Q59 91 56 91 L45 91Z" fill="${l.shoe}"/>
-  <path d="M23 90 H36 M45 90 H57" stroke="#fff" stroke-width="1.6"/>
-  <path d="M${40-bodyW} 66 L${40+bodyW} 66 L${40+bodyW-2} 76 L43 76 L40 70 L37 76 L${40-bodyW+2} 76Z" fill="#123a6d"/>
-  <path d="M${40-bodyW} 66 L${40+bodyW} 66" stroke="#f26b1d" stroke-width="2.4"/>
-  <path d="M${40-bodyW-2} 50 Q40 43 ${40+bodyW+2} 50 L${40+bodyW} 68 Q40 72 ${40-bodyW} 68Z" fill="url(#${uidSvg}j)"/>
-  <path d="M${40-bodyW-2} 50 Q40 43 ${40+bodyW+2} 50 L${40+bodyW} 68 Q40 72 ${40-bodyW} 68Z" fill="url(#${uidSvg}s)"/>
-  <path d="M31 47 Q40 54 49 47 L47 44 Q40 49 33 44Z" fill="#fff"/>
-  <path d="M${40-bodyW-1} 51 L${40-bodyW+3} 67 M${40+bodyW+1} 51 L${40+bodyW-3} 67" stroke="#f26b1d" stroke-width="2.2"/>
-  <text x="40" y="64" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width=".4">${l.num}</text>
-  <rect x="36" y="42" width="8" height="7" rx="3" fill="${l.skin}"/>
-  <circle cx="26.5" cy="31" r="3.2" fill="${l.skin}"/><circle cx="53.5" cy="31" r="3.2" fill="${l.skin}"/>
-  <path d="${faceShape}" fill="${l.skin}"/>
-  <ellipse cx="31" cy="37" rx="3" ry="1.7" fill="rgba(242,107,29,.20)"/><ellipse cx="49" cy="37" rx="3" ry="1.7" fill="rgba(242,107,29,.20)"/>
-  ${hairBack}
-  ${l.acc==='band'?`<path d="M25 24 Q40 17 55 24 L55 28 Q40 22 25 28Z" fill="#f26b1d"/><path d="M25 25 Q40 19 55 25" stroke="#ffb27a" stroke-width="1.4" fill="none"/>`:''}
-  <path d="M30.5 ${browY} Q34 ${browY-1.6} 37.5 ${browY} M42.5 ${browY} Q46 ${browY-1.6} 49.5 ${browY}" stroke="${l.hair}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-  ${eyeShapes}
-  <path d="M40 33 L39 37 Q40 38 41.4 37.4" stroke="rgba(122,72,40,.55)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <defs><linearGradient id="${uidSvg}j" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7de1"/><stop offset="1" stop-color="#0b4f9e"/></linearGradient></defs>
+  <ellipse cx="40" cy="92" rx="17" ry="3.6" fill="rgba(23,32,42,.20)"/>
+  <path d="M${40-bodyW} 62 L${26-bodyW/3} 72 L21 80 M${40+bodyW} 62 L${54+bodyW/3} 72 L59 80" stroke="${l.skin}" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="20" cy="81" r="3.8" fill="${l.skin}"/><circle cx="60" cy="81" r="3.8" fill="${l.skin}"/>
+  <path d="M35 78 L34 86 M45 78 L46 86" stroke="${l.skin}" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M27 89 Q33 85 38 88 L38 92 L27 92 Q25 90 27 89Z" fill="${l.shoe}"/><path d="M43 88 Q48 85 54 89 Q55 92 52 92 L43 92Z" fill="${l.shoe}"/>
+  <path d="M${40-bodyW} 72 L${40+bodyW} 72 L${40+bodyW-1} 80 L42.5 80 L40 75 L37.5 80 L${40-bodyW+1} 80Z" fill="#123a6d"/>
+  <path d="M${40-bodyW-1} 56 Q40 50 ${40+bodyW+1} 56 L${40+bodyW} 74 Q40 77 ${40-bodyW} 74Z" fill="url(#${uidSvg}j)"/>
+  <path d="M33 53 Q40 58 47 53 L45.5 50.5 Q40 54.5 34.5 50.5Z" fill="#fff"/>
+  <text x="40" y="69" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">${l.num}</text>
+  <circle cx="19" cy="36" r="4" fill="${l.skin}"/><circle cx="61" cy="36" r="4" fill="${l.skin}"/>
+  <ellipse cx="40" cy="34" rx="21" ry="20" fill="${l.skin}"/>
+  <ellipse cx="28" cy="42" rx="4" ry="2.2" fill="rgba(242,107,29,.25)"/><ellipse cx="52" cy="42" rx="4" ry="2.2" fill="rgba(242,107,29,.25)"/>
+  ${hair}
+  ${l.acc==='band'?`<path d="M18 28 Q40 19 62 28 L62 33 Q40 25 18 33Z" fill="#f26b1d"/>`:''}
+  <path d="M27 32 Q31 29.5 35 32 M45 32 Q49 29.5 53 32" stroke="${l.hair}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="31" cy="37" rx="2.8" ry="3.8" fill="#fff"/><ellipse cx="49" cy="37" rx="2.8" ry="3.8" fill="#fff"/>
+  <circle cx="31" cy="37.6" r="2" fill="#17202a"/><circle cx="49" cy="37.6" r="2" fill="#17202a"/>
+  <circle cx="31.8" cy="36.6" r=".7" fill="#fff"/><circle cx="49.8" cy="36.6" r=".7" fill="#fff"/>
   ${mouth}
-  ${l.acc==='glasses'?`<g fill="rgba(255,255,255,.10)" stroke="#17202a" stroke-width="1.7"><rect x="29" y="27" width="9.5" height="8" rx="2.5"/><rect x="41.5" y="27" width="9.5" height="8" rx="2.5"/><path d="M38.5 30 H41.5 M29 29 L25.5 27 M51 29 L54.5 27"/></g>`:''}
+  ${l.acc==='glasses'?`<g fill="rgba(255,255,255,.10)" stroke="#17202a" stroke-width="2"><rect x="24" y="31" width="13" height="11" rx="3.5"/><rect x="43" y="31" width="13" height="11" rx="3.5"/><path d="M37 35 H43 M24 34 L19 31 M56 34 L61 31"/></g>`:''}
  </svg>`;
 }
 function drawHand(state=S){
@@ -255,12 +227,13 @@ function growthText(p){
  return `${age}。得意なのは${top}。${p.grade<3?'練習カードで得意分野を伸ばすと一気に化ける。':'試合で結果を残して後輩に背中を見せたい。'}`;
 }
 function playerDetail(p){
- const idx=S.players.findIndex(x=>x.id===p.id);
- const prev=S.players[(idx-1+S.players.length)%S.players.length],next=S.players[(idx+1)%S.players.length];
+ const navList=filteredPlayers().length?filteredPlayers():S.players;
+ const idx=Math.max(0,navList.findIndex(x=>x.id===p.id));
+ const prev=navList[(idx-1+navList.length)%navList.length],next=navList[(idx+1)%navList.length];
  const starterIdx=S.starters.indexOf(p.id);
  return `<section class="card detailCard">
  <div class="detailTop"><button class="backBtn" id="backToList">← 選手一覧へ戻る</button>
- <span class="small">${idx+1} / ${S.players.length}人</span></div>
+ <span class="small">${idx+1} / ${navList.length}人</span></div>
  <div class="detailHead">${avatar(p,'big')}
   <div class="detailName"><h2>${esc(p.name)}</h2>
   <p class="small">${p.grade}年 ／ ${p.pos} ／ 背番号${lookOf(p).num}${starterIdx>=0?` ／ スタメン${POSITIONS[starterIdx]}`:' ／ ベンチ'}</p>
@@ -286,13 +259,50 @@ function playerDetail(p){
  <div class="detailNav"><button data-player="${prev.id}">← ${esc(prev.name)}</button><button data-player="${next.id}">${esc(next.name)} →</button></div>
  </section>`;
 }
+
+const SORT_KEYS=[['overall','⭐ 総合'],...ABILITIES.map(([k,label,ic])=>[k,ic+' '+label]),['grade','🎓 学年'],['pos','📍 ポジション'],['fatigue','🪫 疲労'],['condition','😊 調子'],['trust','🤝 信頼']];
+function sortValue(p,key){
+ if(key==='overall')return overall(p);
+ if(key==='grade')return p.grade;
+ if(key==='pos')return POSITIONS.indexOf(p.pos);
+ if(key==='fatigue')return p.fatigue;
+ if(key==='condition')return p.condition;
+ if(key==='trust')return p.trust;
+ return p.abilities[key];
+}
+function filteredPlayers(){
+ const f=playerFilter;
+ return S.players.filter(p=>
+  (f.grade==='all'||p.grade===+f.grade)&&
+  (f.pos==='all'||p.pos===f.pos)&&
+  (f.role==='all'||(f.role==='starter')===S.starters.includes(p.id))&&
+  (f.state==='all'||(f.state==='good'&&p.condition>=1)||(f.state==='bad'&&p.condition<=-1)||(f.state==='tired'&&p.fatigue>=45)||(f.state==='fresh'&&p.fatigue<45))
+ ).sort((a,b)=>(sortValue(a,playerSort.key)-sortValue(b,playerSort.key))*playerSort.dir||overall(b)-overall(a));
+}
+function chipRow(label,icon,group,options){
+ return `<div class="filterRow"><span class="filterLabel">${icon} ${label}</span><div class="chips">${options.map(([v,t])=>`<button class="chip ${playerFilter[group]===v?'active':''}" data-filter="${group}:${v}">${t}</button>`).join('')}</div></div>`;
+}
 function viewPlayers(){
  if(detailOpen){const p=player(selectedPlayerId)||S.players[0];return playerDetail(p)}
- return `<section class="card"><h2>👥 選手一覧</h2><p class="small">選手をタップすると詳細画面が開きます。</p>
- ${S.players.map(x=>{const si=S.starters.indexOf(x.id);return `<button class="playerRow" data-player="${x.id}">${avatar(x)}
- <span class="playerRowMain"><b>${esc(x.name)}</b> <span class="small">${x.grade}年 ${x.pos}${si>=0?' ／ スタメン'+POSITIONS[si]:''}</span><br>
- <span class="small">✨${esc(x.skill)} ／ ${conditionIcon(x.condition)}${conditionText(x.condition)} ／ ${fatigueIcon(x.fatigue)}${x.fatigue}</span></span>
- <span class="playerRowRank"><span class="rank ${rank(overall(x))}">${rank(overall(x))}</span><b>${overall(x)}</b><span class="chev">›</span></span></button>`}).join('')}
+ const list=filteredPlayers();
+ const sortLabel=(SORT_KEYS.find(([k])=>k===playerSort.key)||[])[1]||'総合';
+ return `<section class="card"><h2>👥 選手一覧</h2>
+ <div class="filterBox">
+  ${chipRow('学年','🎓','grade',[['all','すべて'],['1','1年'],['2','2年'],['3','3年']])}
+  ${chipRow('ポジション','📍','pos',[['all','すべて'],...POSITIONS.map(x=>[x,x])])}
+  ${chipRow('役割','⭐','role',[['all','すべて'],['starter','スタメン'],['bench','ベンチ']])}
+  ${chipRow('状態','😊','state',[['all','すべて'],['good','好調'],['bad','不調'],['tired','疲れあり'],['fresh','元気']])}
+  <div class="filterRow"><span class="filterLabel">🔃 並び替え</span>
+   <select id="sortKey" class="sortSelect">${SORT_KEYS.map(([k,t])=>`<option value="${k}" ${playerSort.key===k?'selected':''}>${t}</option>`).join('')}</select>
+   <button class="chip active" id="sortDir">${playerSort.dir<0?'⬇️ 高い順':'⬆️ 低い順'}</button>
+  </div>
+  <p class="small">${list.length}人表示中（${sortLabel}・${playerSort.dir<0?'高い順':'低い順'}）　選手をタップすると詳細が開きます。</p>
+ </div>
+ ${list.length?list.map(x=>{const si=S.starters.indexOf(x.id);return `<button class="playerRow" data-player="${x.id}">${avatar(x)}
+ <span class="playerRowMain"><b>${esc(x.name)}</b> <span class="small">${x.grade}年 ${x.pos}${si>=0?' ／ スタメン'+POSITIONS[si]:' ／ ベンチ'}</span><br>
+ <span class="small">✨${esc(x.skill)} ／ ${conditionIcon(x.condition)}${conditionText(x.condition)} ／ ${fatigueIcon(x.fatigue)}疲労${x.fatigue} ／ ${trustIcon(x.trust)}信頼${x.trust}</span></span>
+ <span class="playerRowRank"><span class="rank ${rank(overall(x))}">${rank(overall(x))}</span><b>${overall(x)}</b><span class="chev">›</span></span></button>`}).join('')
+ :'<p class="notice">条件に合う選手がいません。絞り込みを変えてみてください。</p>'}
  </section>`;
 }
 function viewClub(){
@@ -498,7 +508,7 @@ function drawCourt(state){
  hoop(58,1);hoop(562,-1);
 
  const drawPlayer=(p,px,py,color,isUs,pose)=>{
-  const l=lookOf(p),sc=(l.scale||1)*1.12;
+  const l=lookOf(p),sc=(l.scale||1)*1.05;
   const jump=pose==='shoot'?-13:pose==='rebound'?-9:0;
   const run=Math.sin(Date.now()/85+px*.7+py*.3);
   const legSwing=pose==='run'||pose==='dribble'?run*7:pose==='defense'?3:1.5;
@@ -556,47 +566,47 @@ function drawCourt(state){
   x.fillText(l.num,0,0);
   // 首・耳・顔
   x.fillStyle=l.skin;x.fillRect(-3.4,-19,6.8,6);
-  x.beginPath();x.arc(-10.5,-25,3,0,Math.PI*2);x.arc(10.5,-25,3,0,Math.PI*2);x.fill();
-  x.beginPath();x.ellipse(0,-26,10.5,11.5,0,0,Math.PI*2);x.fill();
+  x.beginPath();x.arc(-15,-28,4,0,Math.PI*2);x.arc(15,-28,4,0,Math.PI*2);x.fill();
+  x.beginPath();x.ellipse(0,-28,15.5,15,0,0,Math.PI*2);x.fill();
   x.fillStyle='rgba(242,107,29,.20)';
-  x.beginPath();x.ellipse(-6.5,-21,2.6,1.5,0,0,Math.PI*2);
-  x.ellipse(6.5,-21,2.6,1.5,0,0,Math.PI*2);x.fill();
+  x.beginPath();x.ellipse(-9,-22,3.6,2,0,0,Math.PI*2);
+  x.ellipse(9,-22,3.6,2,0,0,Math.PI*2);x.fill();
   // 髪型
   x.fillStyle=l.hair;x.beginPath();
   if(l.style===1){
-   x.moveTo(-11,-27);x.quadraticCurveTo(-12,-40,0,-40);x.quadraticCurveTo(13,-40,11,-26);
-   x.lineTo(7,-31);x.lineTo(3,-25);x.lineTo(-2,-32);x.lineTo(-7,-26);x.closePath();
+   x.moveTo(-16,-29);x.quadraticCurveTo(-17,-46,0,-46);x.quadraticCurveTo(18,-46,16,-28);
+   x.lineTo(10,-34);x.lineTo(4,-27);x.lineTo(-3,-35);x.lineTo(-10,-28);x.closePath();
   }else if(l.style===2){
-   x.moveTo(-11,-26);x.lineTo(-7,-41);x.lineTo(-2,-32);x.lineTo(3,-43);x.lineTo(7,-32);
-   x.lineTo(12,-38);x.lineTo(11,-26);x.quadraticCurveTo(0,-33,-11,-26);x.closePath();
+   x.moveTo(-16,-28);x.lineTo(-10,-47);x.lineTo(-3,-35);x.lineTo(4,-49);x.lineTo(10,-35);
+   x.lineTo(17,-43);x.lineTo(16,-28);x.quadraticCurveTo(0,-37,-16,-28);x.closePath();
   }else if(l.style===3){
-   x.arc(0,-29,11,Math.PI,Math.PI*2);x.lineTo(11,-28);x.quadraticCurveTo(0,-34,-11,-28);x.closePath();
+   x.arc(0,-31,15.5,Math.PI,Math.PI*2);x.lineTo(15.5,-30);x.quadraticCurveTo(0,-38,-15.5,-30);x.closePath();
   }else{
-   x.arc(0,-28,11.4,Math.PI*.95,Math.PI*2.05);x.quadraticCurveTo(6,-33,0,-32);
-   x.quadraticCurveTo(-7,-33,-11,-27);x.closePath();
+   x.arc(0,-30,16,Math.PI*.95,Math.PI*2.05);x.quadraticCurveTo(8,-37,0,-36);
+   x.quadraticCurveTo(-10,-37,-15.5,-29);x.closePath();
   }
   x.fill();
-  if(l.acc==='band'){x.fillStyle='#f26b1d';x.beginPath();x.roundRect(-11,-32,22,4.6,2.3);x.fill();
-   x.fillStyle='rgba(255,255,255,.55)';x.fillRect(-11,-31.2,22,1.2)}
+  if(l.acc==='band'){x.fillStyle='#f26b1d';x.beginPath();x.roundRect(-15.5,-36,31,5.5,2.7);x.fill();
+   x.fillStyle='rgba(255,255,255,.55)';x.fillRect(-15.5,-35,31,1.4)}
   // 目・眉・口
   x.strokeStyle=l.hair;x.lineWidth=1.5;
-  x.beginPath();x.moveTo(-6.5,-27.5);x.quadraticCurveTo(-4,-28.8,-1.8,-27.5);
-  x.moveTo(1.8,-27.5);x.quadraticCurveTo(4,-28.8,6.5,-27.5);x.stroke();
+  x.beginPath();x.moveTo(-9.5,-29.5);x.quadraticCurveTo(-6,-31.2,-2.6,-29.5);
+  x.moveTo(2.6,-29.5);x.quadraticCurveTo(6,-31.2,9.5,-29.5);x.stroke();
   x.fillStyle='#17202a';
-  x.beginPath();x.ellipse(-4,-24.6,1.35,1.9,0,0,Math.PI*2);
-  x.ellipse(4,-24.6,1.35,1.9,0,0,Math.PI*2);x.fill();
+  x.beginPath();x.ellipse(-6,-25.5,2,2.8,0,0,Math.PI*2);
+  x.ellipse(6,-25.5,2,2.8,0,0,Math.PI*2);x.fill();
   x.fillStyle='#fff';
-  x.beginPath();x.arc(-3.6,-25.3,.45,0,Math.PI*2);x.arc(4.4,-25.3,.45,0,Math.PI*2);x.fill();
+  x.beginPath();x.arc(-5.4,-26.4,.65,0,Math.PI*2);x.arc(6.6,-26.4,.65,0,Math.PI*2);x.fill();
   x.strokeStyle='#9a4a2f';x.lineWidth=1.4;
   x.beginPath();
-  if(pose==='shoot'||pose==='rebound'){x.arc(0,-19.5,2.2,0,Math.PI*2)}
-  else{x.moveTo(-2.6,-19.8);x.quadraticCurveTo(0,-18.2,2.6,-19.8)}
+  if(pose==='shoot'||pose==='rebound'){x.arc(0,-18.5,3,0,Math.PI*2)}
+  else{x.moveTo(-3.6,-19);x.quadraticCurveTo(0,-16.8,3.6,-19)}
   x.stroke();
   if(l.acc==='glasses'){
    x.strokeStyle='#17202a';x.lineWidth=1.4;
-   x.beginPath();x.roundRect(-7.6,-28,6.8,5.6,1.8);x.stroke();
-   x.beginPath();x.roundRect(.8,-28,6.8,5.6,1.8);x.stroke();
-   x.beginPath();x.moveTo(-.8,-25.6);x.lineTo(.8,-25.6);x.stroke();
+   x.beginPath();x.roundRect(-11,-30.5,9.5,7.5,2.4);x.stroke();
+   x.beginPath();x.roundRect(1.5,-30.5,9.5,7.5,2.4);x.stroke();
+   x.beginPath();x.moveTo(-1.5,-27);x.lineTo(1.5,-27);x.stroke();
   }
   x.restore();
   // 名前プレート
@@ -755,6 +765,9 @@ function bind(){
  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focusId=+b.dataset.focus;render()});
  document.querySelectorAll('[data-player]').forEach(b=>b.onclick=()=>{selectedPlayerId=+b.dataset.player;detailOpen=true;tab='players';render();window.scrollTo(0,0)});
  document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{selectedPlayerId=+b.dataset.detail;detailOpen=true;tab='players';render();window.scrollTo(0,0)});
+ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{const [g,v]=b.dataset.filter.split(':');playerFilter[g]=v;beep(520,.04);render()});
+ const sk=$('#sortKey');if(sk)sk.onchange=()=>{playerSort.key=sk.value;render()};
+ const sd=$('#sortDir');if(sd)sd.onclick=()=>{playerSort.dir*=-1;render()};
  const bl=$('#backToList');if(bl)bl.onclick=()=>{detailOpen=false;render();window.scrollTo(0,0)};
  const cs=$('#cancelSwap');if(cs)cs.onclick=()=>{selectedSlot=null;lineupMsg='';render()};
  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{
