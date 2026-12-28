@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>栄冠バレー 青葉台高校</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="rotateWrap">
+  <header>
+    <div class="titleBox">
+      <h1>🏐 栄冠バレー</h1>
+      <p id="subtitle">青葉台高校バレーボール部 <span id="versionLabel">v1</span></p>
+    </div>
+    <div id="statusBar"></div>
+    <div class="headerBtns">
+      <button id="fullscreenBtn" class="iconBtn wideBtn" aria-label="全画面の切り替え">⛶ 全画面</button>
+      <button id="rotateBtn" class="iconBtn wideBtn" aria-label="画面回転の切り替え">🔄 横画面</button>
+      <button id="muteBtn" class="iconBtn" aria-label="音の切り替え">🔊</button>
+    </div>
+  </header>
+
+  <div id="layout">
+    <nav id="tabs" aria-label="メニュー">
+      <button data-tab="home" class="active"><span class="tabIcon">🏠</span>ホーム</button>
+      <button data-tab="train"><span class="tabIcon">🃏</span>練習</button>
+      <button data-tab="lineup"><span class="tabIcon">🧩</span>編成</button>
+      <button data-tab="players"><span class="tabIcon">👥</span>選手</button>
+      <button data-tab="club"><span class="tabIcon">🏫</span>部活</button>
+      <button data-tab="match"><span class="tabIcon">🏆</span>大会</button>
+      <button data-tab="help"><span class="tabIcon">❓</span>遊び方</button>
+    </nav>
+    <main id="app"></main>
+  </div>
+</div>
+
+<div id="portraitHint" class="hidden">
+  <div class="hintCard">
+    <div class="hintIcon">📱↻</div>
+    <h2>横画面で遊ぶゲームだよ</h2>
+    <p>スマホを横に持つか、下のボタンを押してね。全画面にすると横向き固定も試みるよ。</p>
+    <button id="hintFullscreen" class="primaryBtn">⛶ 全画面にして横向き</button>
+    <button id="hintRotate" class="primaryBtn alt">🔄 画面を回転して横画面</button>
+    <button id="hintPortrait" class="ghostBtn">縦のまま使う</button>
+  </div>
+</div>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div id="modalCard"></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="game.js?v=1"></script>
+</body>
+</html>

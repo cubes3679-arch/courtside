@@ -1,0 +1,176 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1e3a;color:#eef4ff;
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px}
+.hidden{display:none!important}
+
+/* ===== 全体レイアウト（横画面・スクロールなし） ===== */
+#rotateWrap{height:100dvh;width:100dvw;display:flex;flex-direction:column;
+  background:linear-gradient(160deg,#0b1e3a 0%,#123a6b 55%,#0e5a7a 100%)}
+body.rotated #rotateWrap{position:fixed;top:50%;left:50%;width:100dvh;height:100dvw;
+  transform:translate(-50%,-50%) rotate(90deg)}
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;flex:0 0 auto;
+  background:rgba(6,20,42,.75);border-bottom:2px solid rgba(255,170,60,.55)}
+.titleBox h1{margin:0;font-size:20px;letter-spacing:.04em;color:#ffd9a0}
+.titleBox p{margin:0;font-size:11px;color:#b9d2f5}
+#versionLabel{background:#ff8c1a;color:#fff;border-radius:6px;padding:0 6px;font-weight:700}
+#statusBar{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:nowrap;overflow:hidden}
+.statChip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+  border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.statChip b{color:#ffd9a0}
+.headerBtns{display:flex;gap:6px}
+.iconBtn{background:rgba(255,255,255,.14);color:#fff;padding:7px 10px;font-size:14px}
+.iconBtn:active{background:rgba(255,170,60,.5)}
+#layout{flex:1;display:flex;min-height:0}
+#tabs{flex:0 0 92px;display:flex;flex-direction:column;gap:6px;padding:8px 6px;
+  background:rgba(6,20,42,.55)}
+#tabs button{background:rgba(255,255,255,.08);color:#dbe9ff;padding:9px 2px;font-size:13px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid transparent}
+#tabs button .tabIcon{font-size:19px}
+#tabs button.active{background:linear-gradient(180deg,#ff9d2e,#f97316);color:#fff;font-weight:700;
+  border-color:#ffd9a0}
+#tabs button.locked{opacity:.45}
+#app{flex:1;min-width:0;min-height:0;padding:10px 12px;overflow:hidden;position:relative}
+.screen{height:100%;display:flex;flex-direction:column;gap:8px;min-height:0}
+.screen h2{margin:0;font-size:18px;color:#ffd9a0}
+.cols{display:flex;gap:10px;flex:1;min-height:0}
+.panel{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+  border-radius:14px;padding:10px;min-height:0}
+.panel h3{margin:0 0 6px;font-size:14px;color:#ffd9a0}
+.scrollY{overflow-y:auto;scrollbar-width:thin}
+.primaryBtn{background:linear-gradient(180deg,#ff9d2e,#f97316);color:#fff;font-weight:700;
+  padding:11px 18px;font-size:15px;box-shadow:0 3px 0 #9a4a08}
+.primaryBtn:active{transform:translateY(2px);box-shadow:none}
+.primaryBtn.alt{background:linear-gradient(180deg,#2ea8ff,#1677d8);box-shadow:0 3px 0 #0b4a86}
+.primaryBtn:disabled{opacity:.45;box-shadow:none}
+.ghostBtn{background:rgba(255,255,255,.12);color:#dbe9ff;padding:9px 14px;font-size:13px}
+.smallBtn{background:rgba(255,255,255,.14);color:#fff;padding:5px 10px;font-size:12px}
+.smallBtn.on{background:#f97316;font-weight:700}
+
+/* ===== ホーム ===== */
+.homeGrid{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;flex:1;min-height:0}
+.bigAction{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:stretch}
+.bigAction .primaryBtn{font-size:19px;padding:16px}
+.checkList{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.9}
+.nextMatch{font-size:14px;line-height:1.7}
+.miniRoster{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.miniCard{background:rgba(0,0,0,.25);border-radius:10px;padding:5px;text-align:center;font-size:11px}
+.miniCard canvas{width:44px;height:62px}
+.rankBadge{display:inline-block;min-width:20px;text-align:center;border-radius:6px;
+  font-weight:800;color:#10233f;padding:0 4px}
+.rS{background:#ffd700}.rA{background:#ff9d5c}.rB{background:#7dd87d}.rC{background:#8fd0ff}
+.rD{background:#c9d6e8}.rE{background:#aab4c4}.rF{background:#8b93a3;color:#fff}.rG{background:#6b7280;color:#fff}
+
+/* ===== 日程マス ===== */
+.board{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
+.square{aspect-ratio:1.15;border-radius:8px;background:rgba(255,255,255,.10);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:15px;position:relative;border:2px solid transparent;color:#dbe9ff}
+.square small{font-size:9px;color:#a9c3e8}
+.square.done{opacity:.35}
+.square.today{border-color:#ffd700;background:rgba(255,215,0,.22)}
+.square.land{border-color:#ff8c1a;background:rgba(255,140,26,.35);animation:pulse .8s infinite alternate}
+.square.path{background:rgba(46,168,255,.30)}
+.square.matchSq{background:rgba(249,115,22,.35)}
+.square.skillSq{background:rgba(192,132,252,.35)}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+.legend{font-size:11px;color:#b9d2f5;display:flex;gap:10px;flex-wrap:wrap}
+
+/* ===== 練習カード ===== */
+.cardRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pCard{background:linear-gradient(170deg,#fff7ea,#ffe3c2);color:#40260a;border-radius:12px;
+  padding:8px;text-align:left;border:3px solid transparent;min-height:104px}
+.pCard.sel{border-color:#f97316;box-shadow:0 0 0 3px rgba(255,170,60,.5)}
+.pCard .pIcon{font-size:24px}
+.pCard .pName{font-weight:800;font-size:14px}
+.pCard .pMeta{font-size:11px;line-height:1.55;color:#6b4a22}
+.groupRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.groupBox{background:rgba(0,0,0,.25);border-radius:12px;padding:8px}
+.groupBox h4{margin:0 0 4px;font-size:13px;color:#ffd9a0}
+.groupBox .members{font-size:11px;color:#b9d2f5;min-height:26px;line-height:1.5}
+.menuBtns{display:flex;flex-wrap:wrap;gap:4px}
+.menuBtns button{background:rgba(255,255,255,.13);color:#eef4ff;padding:4px 8px;font-size:12px}
+.menuBtns button.on{background:#f97316;font-weight:700}
+
+/* ===== 選手 ===== */
+.playerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.playerCard{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+  border-radius:12px;padding:6px;display:flex;gap:8px;align-items:center;text-align:left;color:#eef4ff}
+.playerCard canvas{width:46px;height:66px;flex:0 0 auto}
+.playerCard .pInfo{font-size:12px;line-height:1.5;min-width:0}
+.playerCard .pName{font-weight:800;font-size:14px;white-space:nowrap}
+.abilityRow{display:grid;grid-template-columns:104px 30px 1fr 34px;align-items:center;gap:6px;
+  font-size:13px;padding:2px 0}
+.bar{height:10px;background:rgba(0,0,0,.4);border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2ea8ff,#7dd87d)}
+.skillBox{background:rgba(192,132,252,.18);border:1px solid rgba(192,132,252,.55);
+  border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.5}
+.skillBox b{color:#e9d5ff}
+.filterRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px}
+
+/* ===== 編成 ===== */
+.courtDiagram{position:relative;flex:1;background:linear-gradient(180deg,#d98e4a,#c4742f);
+  border-radius:14px;border:3px solid #fff3e0;min-height:0}
+.courtDiagram .netLine{position:absolute;left:50%;top:0;bottom:0;width:4px;
+  background:repeating-linear-gradient(180deg,#fff 0 6px,transparent 6px 12px)}
+.courtDiagram .attackLine{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.8)}
+.slot{position:absolute;transform:translate(-50%,-50%);width:104px;text-align:center;
+  background:rgba(6,20,42,.72);border:2px solid rgba(255,255,255,.5);border-radius:12px;
+  padding:3px;color:#fff;font-size:11px}
+.slot canvas{width:38px;height:54px}
+.slot.sel{border-color:#ffd700;animation:pulse .7s infinite alternate}
+.slot .posLabel{font-weight:800;color:#ffd9a0}
+.benchRow{display:flex;gap:6px;flex-wrap:wrap}
+.benchChip{background:rgba(255,255,255,.12);color:#eef4ff;border-radius:10px;padding:5px 9px;
+  font-size:12px;border:2px solid transparent}
+.benchChip.sel{border-color:#ffd700}
+
+/* ===== 試合 ===== */
+.matchLayout{display:flex;gap:10px;flex:1;min-height:0}
+#courtWrap{flex:1;position:relative;min-width:0;background:#071630;border-radius:14px;overflow:hidden}
+#courtCanvas{position:absolute;inset:0;width:100%;height:100%}
+#caption{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+  background:rgba(0,0,0,.62);color:#fff;padding:6px 16px;border-radius:999px;
+  font-size:16px;font-weight:700;white-space:nowrap;max-width:96%}
+.matchSide{flex:0 0 248px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.scoreBoard{text-align:center;background:rgba(0,0,0,.35);border-radius:12px;padding:8px}
+.scoreBoard .teams{display:flex;justify-content:space-around;align-items:center}
+.scoreBoard .score{font-size:38px;font-weight:900;color:#ffd9a0}
+.scoreBoard .setScore{font-size:13px;color:#b9d2f5}
+.logBox{flex:1;overflow-y:auto;font-size:12px;line-height:1.65;background:rgba(0,0,0,.28);
+  border-radius:12px;padding:8px;min-height:0}
+.ctrlRow{display:flex;gap:5px;flex-wrap:wrap}
+.ctrlRow button{flex:1;background:rgba(255,255,255,.13);color:#fff;padding:8px 4px;font-size:12px}
+.ctrlRow button.on{background:#f97316;font-weight:700}
+
+/* ===== モーダル・案内 ===== */
+#modal{position:fixed;inset:0;background:rgba(3,10,24,.72);display:flex;
+  align-items:center;justify-content:center;z-index:50;padding:14px}
+#modalCard{background:linear-gradient(170deg,#173a68,#0e2a52);border:2px solid rgba(255,170,60,.6);
+  border-radius:18px;padding:18px;max-width:720px;width:100%;max-height:92dvh;overflow-y:auto;
+  box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#modalCard h2{margin:0 0 8px;color:#ffd9a0;font-size:20px}
+#modalCard p{line-height:1.75;font-size:14px}
+.choiceRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#portraitHint{position:fixed;inset:0;background:rgba(3,10,24,.88);z-index:60;
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.hintCard{background:linear-gradient(170deg,#173a68,#0e2a52);border-radius:18px;padding:22px;
+  text-align:center;max-width:420px;display:flex;flex-direction:column;gap:10px;
+  border:2px solid rgba(255,170,60,.6)}
+.hintIcon{font-size:44px}
+.hintCard h2{margin:0;color:#ffd9a0}
+.hintCard p{margin:0;line-height:1.7;font-size:14px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;
+  background:rgba(0,0,0,.85);color:#fff;padding:10px 20px;border-radius:999px;font-size:14px}
+.resultList{font-size:13px;line-height:1.85}
+.up{color:#7dd87d;font-weight:700}
+.warn{color:#ffb3b3}
+.facilityRow{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;font-size:13px}
+@media (max-height:480px){
+  .titleBox h1{font-size:16px}.titleBox p{display:none}
+  #tabs{flex-basis:76px}#tabs button{padding:6px 2px;font-size:12px}
+  #tabs button .tabIcon{font-size:16px}
+  .pCard{min-height:88px}.playerCard canvas{width:38px;height:54px}
+  .scoreBoard .score{font-size:28px}
+}
