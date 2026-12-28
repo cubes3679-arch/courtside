@@ -1,6 +1,6 @@
 "use strict";
-/* 栄冠バレー v3 — 横画面・全画面対応の高校バレーボール育成ゲーム */
-const VERSION = "v3";
+/* 栄冠バレー v4 — 横画面・全画面対応の高校バレーボール育成ゲーム */
+const VERSION = "v4";
 const SAVE_KEY = "volleyball-eikan.v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -11,14 +11,14 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = arr => arr.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
 
 const ABILITIES = [
-  { key: "serve",   icon: "🎯", name: "サーブ" },
-  { key: "receive", icon: "🛡️", name: "レシーブ" },
-  { key: "toss",    icon: "🤲", name: "トス" },
-  { key: "spike",   icon: "💥", name: "スパイク" },
-  { key: "block",   icon: "🧱", name: "ブロック" },
-  { key: "speed",   icon: "⚡", name: "スピード" },
-  { key: "stamina", icon: "🔋", name: "スタミナ" },
-  { key: "mental",  icon: "🧠", name: "メンタル" },
+  { key: "serve",   icon: "🎯", name: "サーブ", desc: "サーブの威力・安定感" },
+  { key: "receive", icon: "🛡️", name: "レシーブ", desc: "サーブレシーブとディグ" },
+  { key: "toss",    icon: "🤲", name: "トス", desc: "トスの精度・組み立て" },
+  { key: "spike",   icon: "💥", name: "スパイク", desc: "スパイクの決定力" },
+  { key: "block",   icon: "🧱", name: "ブロック", desc: "ブロックの高さ・読み" },
+  { key: "speed",   icon: "⚡", name: "スピード", desc: "移動と反応の速さ" },
+  { key: "stamina", icon: "🔋", name: "スタミナ", desc: "疲れにくさ・終盤の粘り" },
+  { key: "mental",  icon: "🧠", name: "メンタル", desc: "勝負どころの強さ・ミスの少なさ" },
 ];
 const POS = {
   S:  { name: "セッター",       short: "S",  group: "setter" },
@@ -109,7 +109,7 @@ function makePlayer(grade, pos, weak) {
     number: 0, ab, condition: irnd(45, 75), fatigue: irnd(0, 20), trust: irnd(30, 60),
     skills: [], menuOverride: null, growth: rnd(.8, 1.35),
     look: { hair: pick(HAIR), skin: pick(SKIN), hairStyle: irnd(0, 3), build: rnd(.9, 1.12) },
-    stats: { spikePts: 0, blockPts: 0, servePts: 0, digs: 0 },
+    stats: { spikePts: 0, blockPts: 0, servePts: 0, digs: 0 }, lastGain: {},
   };
 }
 function overall(p) {
@@ -134,12 +134,15 @@ function squareType(day) {
   if (day % 10 === 5) return "event";
   if (day % 9 === 3) return "funds";
   if (day % 7 === 0) return "rest";
+  if (day % 11 === 4) return "boost";
+  if (day % 13 === 6) return "bad";
   return "normal";
 }
 const SQUARE_INFO = {
   normal: { icon: "🏐", label: "練習" }, skill: { icon: "✨", label: "スキル" },
   event: { icon: "🎲", label: "イベント" }, funds: { icon: "💰", label: "部費" },
   rest: { icon: "😴", label: "休養" }, match: { icon: "🏆", label: "大会" },
+  boost: { icon: "⭐", label: "練習効率UP" }, bad: { icon: "☔", label: "注意" },
 };
 
 function newGame() {
@@ -158,7 +161,7 @@ function newGame() {
     reputation: 10, funds: 30, popularity: 12,
     facilities: { court: 1, gym: 1, video: 0 }, manager: 1,
     groupMenus: { ...DEFAULT_GROUP_MENUS },
-    hand: [], wins: 0, losses: 0, champion: false,
+    hand: [], wins: 0, losses: 0, champion: false, playedMatches: [],
     tutorialStep: 0, tutorialDone: false, unlocked: { lineup: false, club: false, tactics: false },
     log: ["🏐 青葉台高校バレーボール部、始動！まずは練習カードで選手を育てよう。"],
     muted: false, speed: "slow",
@@ -187,6 +190,16 @@ function load() {
       delete gm.link;
     }
     s.groupMenus = { ...DEFAULT_GROUP_MENUS, ...gm };
+    if (!Array.isArray(s.playedMatches)) s.playedMatches = [];
+    /* v3で試合後に止まったセーブの救済：勝敗数から消化済み大会を復元 */
+    const playedCount = (s.wins || 0) + (s.losses || 0);
+    Object.keys(MATCH_DAYS).map(Number).sort((a, b) => a - b).forEach((d, i) => {
+      if (playedCount > i && s.day >= d && !s.playedMatches.includes(d)) s.playedMatches.push(d);
+    });
+    if (MATCH_DAYS[s.day] !== undefined && s.playedMatches.includes(s.day) && s.day < SEASON_DAYS)
+      s.day += 1;
+    s.players.forEach(p => { if (!p.lastGain) p.lastGain = {};
+      if (!p.stats) p.stats = { spikePts: 0, blockPts: 0, servePts: 0, digs: 0 }; });
     uidSeq = Math.max(...s.players.map(p => p.id)) + 1;
     return s;
   } catch (e) { return null; }
@@ -224,6 +237,8 @@ function drawFigure(ctx, x, y, h, look, jersey, number, pose) {
     const kneeY = (hipY + footY) / 2 - 2 * u;
     ctx.strokeStyle = shade(look.skin, .92); ctx.lineWidth = 6.4 * u;
     ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, kneeY); ctx.stroke();
+    ctx.strokeStyle = "#1f2a44"; ctx.lineWidth = 7.2 * u;   // 膝サポーター
+    ctx.beginPath(); ctx.moveTo(kneeX, kneeY - 3 * u); ctx.lineTo(kneeX, kneeY + 3 * u); ctx.stroke();
     ctx.strokeStyle = "#f5f7fa"; ctx.lineWidth = 5.6 * u;   // ソックス
     ctx.beginPath(); ctx.moveTo(kneeX, kneeY); ctx.lineTo(footX, footY - 3 * u); ctx.stroke();
     ctx.fillStyle = "#e8edf5";                              // シューズ
@@ -266,6 +281,9 @@ function drawFigure(ctx, x, y, h, look, jersey, number, pose) {
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.sin(ang) * 7 * u, sy + Math.cos(ang) * 7 * u); ctx.stroke();
     ctx.strokeStyle = look.skin; ctx.lineWidth = 5.4 * u;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = shade(jersey, .75); ctx.lineWidth = 6 * u;  // アームスリーブ
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex + (hx - ex) * .55, ey + (hy - ey) * .55); ctx.stroke();
     ctx.fillStyle = look.skin;
     ctx.beginPath(); ctx.arc(hx, hy, 3.4 * u, 0, 7); ctx.fill();
     return { hx, hy };
@@ -281,6 +299,11 @@ function drawFigure(ctx, x, y, h, look, jersey, number, pose) {
   ctx.fillStyle = "#26222a";
   ctx.beginPath(); ctx.ellipse(shX - headR * .34, headY + headR * .05, 1.5 * u, 2.2 * u, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(shX + headR * .34, headY + headR * .05, 1.5 * u, 2.2 * u, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = look.hair; ctx.lineWidth = 1.8 * u;   // 眉
+  ctx.beginPath(); ctx.moveTo(shX - headR * .52, headY - headR * .22);
+  ctx.lineTo(shX - headR * .18, headY - headR * .3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(shX + headR * .52, headY - headR * .22);
+  ctx.lineTo(shX + headR * .18, headY - headR * .3); ctx.stroke();
   ctx.strokeStyle = "rgba(120,70,50,.8)"; ctx.lineWidth = 1.3 * u;
   ctx.beginPath(); ctx.arc(shX, headY + headR * .48, 2.6 * u, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
   ctx.fillStyle = look.hair;
@@ -337,11 +360,31 @@ function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden");
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.add("hidden"), 2600);
 }
-function showModal(html) { $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden"); }
-function hideModal() { $("#modal").classList.add("hidden"); }
+let modalOnClose = null;
+function showModal(html, onClose) {
+  $("#modalCard").innerHTML = html; $("#modal").classList.remove("hidden");
+  modalOnClose = onClose || null;
+}
+function hideModal() {
+  $("#modal").classList.add("hidden");
+  const cb = modalOnClose; modalOnClose = null;
+  if (cb) cb();
+}
 function nextMatchDay() {
-  for (let d = S.day; d <= SEASON_DAYS; d++) if (MATCH_DAYS[d] !== undefined) return d;
+  for (let d = S.day; d <= SEASON_DAYS; d++)
+    if (MATCH_DAYS[d] !== undefined && !(S.playedMatches || []).includes(d)) return d;
   return null;
+}
+function reputationRank() {
+  return S.reputation >= 90 ? "👑 名門" : S.reputation >= 65 ? "🔥 強豪"
+    : S.reputation >= 40 ? "⭐ 中堅" : S.reputation >= 20 ? "🌱 新興" : "🐣 弱小";
+}
+function topAbilities(p, n) {
+  return ABILITIES.slice().sort((a, b) => p.ab[b.key] - p.ab[a.key]).slice(0, n || 3);
+}
+function miniAbilityHTML(p) {
+  return topAbilities(p, 3).map(a =>
+    `<span class="miniAb">${a.icon}${rankOf(p.ab[a.key])}<b>${Math.floor(p.ab[a.key])}</b></span>`).join("");
 }
 function renderStatus() {
   const nm = nextMatchDay();
@@ -390,12 +433,15 @@ function renderHome(app) {
       <h3>🎯 今日やること</h3>
       ${nm === S.day
         ? `<button class="primaryBtn" id="goMatch">🏆 大会へ！ vs ${opp.name}</button>`
+        : !nm && (S.playedMatches || []).includes(SEASON_DAYS)
+        ? `<button class="primaryBtn" id="goNextYear">🌸 翌年へ進む</button>`
         : `<button class="primaryBtn" id="goTrain">🃏 練習カードを選ぶ</button>`}
       <ul class="checkList">
         <li>📅 ${S.year}年目 ${S.day}日目 ${nm ? `／ 次の大会まであと${nm - S.day}日` : ""}</li>
         <li>${opp ? `⚔️ 次の相手：${opp.name}（強さ目安 ${opp.level}）` : "🏁 シーズン終了"}</li>
         <li>${tired.length ? `🥵 疲れている選手：${tired.map(p => p.name).join("、")}` : "💪 全員コンディション良好"}</li>
         <li>${S.unlocked.lineup ? "🧩 編成OK" : "🔒 編成は3日目に解禁"} ／ ${S.unlocked.club ? "🏫 部活OK" : "🔒 部活は7日目に解禁"}</li>
+        <li>${reputationRank()}（評判 ${S.reputation}）／ 🎯 目標：84日目の決勝で全国制覇</li>
       </ul>
       ${!S.tutorialDone ? `<button class="ghostBtn" id="tutBtn">📖 チュートリアルを見る（${S.tutorialStep + 1}/${TUTORIAL.length}）</button>` : ""}
     </div>
@@ -411,11 +457,12 @@ function renderHome(app) {
     const d = document.createElement("div"); d.className = "miniCard";
     d.appendChild(avatarCanvas(p, p.id === S.liberoId ? "#2563eb" : "#f97316"));
     d.insertAdjacentHTML("beforeend",
-      `<div>${i < 6 ? "①②③④⑤⑥"[i] : "L"} ${p.name}</div><div>${POS[p.pos].short} ${rankBadge(overall(p))} ${overall(p)}</div>`);
+      `<div>${i < 6 ? "①②③④⑤⑥"[i] : "L"} ${p.name}</div><div>${POS[p.pos].short} ${rankBadge(overall(p))} ${overall(p)}</div><div>${miniAbilityHTML(p)}</div>`);
     mr.appendChild(d);
   });
   const gt = $("#goTrain"); if (gt) gt.onclick = () => switchTab("train");
   const gm = $("#goMatch"); if (gm) gm.onclick = () => switchTab("match");
+  const gn = $("#goNextYear"); if (gn) gn.onclick = () => nextYear();
   const tb = $("#tutBtn"); if (tb) tb.onclick = showTutorial;
 }
 function showTutorial() {
@@ -437,6 +484,10 @@ function showTutorial() {
 }
 
 /* ===== 練習 ===== */
+function greatChance(card) {
+  return clamp(Math.round(8 + S.manager * 3 + (S.facilities.court - 1) * 2 +
+    (card.boost >= 1.4 ? 4 : 0)), 5, 40);
+}
 function landingDay(card) {
   let d = S.day + card.days;
   const nm = nextMatchDay();
@@ -457,12 +508,14 @@ function renderTrain(app) {
           ${S.hand.map((c, i) => `<button class="pCard ${i === selCard ? "sel" : ""}" data-card="${i}">
             <div class="pIcon">${c.icon}</div><div class="pName">${c.name}</div>
             <div class="pMeta">📅 ${c.days}日進む ／ ${c.fatigue >= 0 ? `🥵 疲労+${c.fatigue}` : `😴 疲労${c.fatigue}`}<br>
-            📈 効果×${c.boost}${c.rep ? ` ／ ⭐評判+${c.rep}` : ""}${c.trust ? ` ／ 🤝信頼+${c.trust}` : ""}</div>
+            📈 効果×${c.boost}${c.rep ? ` ／ ⭐評判+${c.rep}` : ""}${c.trust ? ` ／ 🤝信頼+${c.trust}` : ""}<br>
+            ✨ 大成功 ${greatChance(c)}%</div>
           </button>`).join("")}
         </div>
         <div class="trainAction">
           <div class="trainSummary">🎯 ${land}日目の「${SQUARE_INFO[squareType(land)].icon}${SQUARE_INFO[squareType(land)].label}」マスに止まる
-            ／ 📌は個別メニュー指定中（選手詳細で変更）</div>
+            ${squareType(land) === "boost" ? "（練習効果1.5倍！）" : squareType(land) === "skill" ? "（スキル習得）" : ""}
+            ／ 📌は個別指定中</div>
           <button class="primaryBtn" id="doTrain">▶ この練習で進む</button>
         </div>
       </div>
@@ -486,23 +539,31 @@ function renderTrain(app) {
 }
 function doTraining(card) {
   const land = landingDay(card);
+  const sq0 = squareType(land);
+  const great = card.boost > 0 && Math.random() * 100 < greatChance(card);
+  const squareBoost = sq0 === "boost" ? 1.5 : 1;
   const results = [];
   for (const p of S.players) {
     const menuKey = p.menuOverride || S.groupMenus[POS[p.pos].group];
     const menu = menuByKey(menuKey);
     const fit = menu.fit[p.pos];
-    let gained = [];
+    let gained = []; p.lastGain = {};
     if (card.boost > 0 && menuKey !== "rest") {
       for (const [abKey, rate] of Object.entries(menu.gain)) {
         const facilityBonus = 1 + (S.facilities.court - 1) * .12 + (S.facilities.gym - 1) * .08;
-        let amount = rate * card.boost * fit * p.growth * facilityBonus * rnd(1.2, 2.6);
+        let amount = rate * card.boost * fit * p.growth * facilityBonus * rnd(1.2, 2.6)
+          * squareBoost * (great ? 1.8 : 1);
         if (card.mental && abKey !== "mental") amount *= .4;
         if (p.skills.some(id => SKILLS[id].name === "成長株")) amount *= 1.25;
         if (amount >= .35) {
           const before = p.ab[abKey];
           p.ab[abKey] = clamp(Math.round((p.ab[abKey] + amount) * 10) / 10, 5, 99);
-          if (Math.floor(p.ab[abKey]) > Math.floor(before))
-            gained.push(`${ABILITIES.find(a => a.key === abKey).icon}+${Math.floor(p.ab[abKey]) - Math.floor(before)}`);
+          const upAmt = Math.floor(p.ab[abKey]) - Math.floor(before);
+          if (upAmt > 0) {
+            p.lastGain[abKey] = upAmt;
+            const rankUp = rankOf(p.ab[abKey]) !== rankOf(before);
+            gained.push(`${ABILITIES.find(a => a.key === abKey).icon}${rankOf(p.ab[abKey])}${Math.floor(p.ab[abKey])} <span class="up">+${upAmt}${rankUp ? " ランクUP!" : ""}</span>`);
+          }
         }
       }
     }
@@ -523,6 +584,10 @@ function doTraining(card) {
   let extra = "";
   if (sq === "funds") { const f = irnd(8, 18); S.funds += f; extra = `<p>💰 後援会から部費 ${f}万円が届いた！</p>`; }
   if (sq === "rest") { S.players.forEach(p => p.fatigue = clamp(p.fatigue - 20, 0, 100)); extra = `<p>😴 休養マスで全員の疲労が回復した。</p>`; }
+  if (sq === "boost") extra = `<p>⭐ 練習効率UPマス！この練習の効果が1.5倍になった。</p>`;
+  if (sq === "bad") { const p = pick(S.players); p.condition = clamp(p.condition - 18, 5, 100);
+    extra = `<p>☔ ${p.name}が軽い捻挫…調子が下がった。無理は禁物。</p>`; }
+  if (great) extra = `<p class="up">✨✨ 大成功！練習の効果が大きく上がった！</p>` + extra;
   addLog(`🃏 ${card.name}で${from}日目→${land}日目へ進んだ。`);
   save();
   showModal(`<h2>${card.icon} ${card.name}の結果</h2>
@@ -537,7 +602,7 @@ function doTraining(card) {
   $("#sqClose").onclick = () => { hideModal(); render(); };
   const sk = $("#sqSkill"); if (sk) sk.onclick = skillSquare;
   const ev = $("#sqEvent"); if (ev) ev.onclick = eventSquare;
-  const ma = $("#sqMatch"); if (ma) ma.onclick = () => { hideModal(); switchTab("match"); };
+  const ma = $("#sqMatch"); if (ma) ma.onclick = () => { modalOnClose = null; hideModal(); switchTab("match"); };
   renderStatus();
 }
 function skillSquare() {
@@ -611,7 +676,9 @@ function renderLineup(app) {
     slot.appendChild(avatarCanvas(p));
     slot.insertAdjacentHTML("beforeend",
       `<div><span class="posLabel">${"①②③④⑤⑥"[i]} ${POS[p.pos].short}</span> ${p.name}</div>
-       <div>${rankBadge(overall(p))} ${overall(p)} ${conditionIcon(p)}</div>`);
+       <div>${rankBadge(overall(p))} ${overall(p)} ${conditionIcon(p)}</div>
+       <div>${miniAbilityHTML(p)}</div>
+       <div>${p.skills.length ? p.skills.map(id => SKILLS[id].icon).join("") : ""}</div>`);
     slot.onclick = () => tapPlayer(id);
     cd.appendChild(slot);
   });
@@ -629,7 +696,7 @@ function renderLineup(app) {
   bench.forEach(p => {
     const b = document.createElement("button");
     b.className = "benchChip" + (selSlot === p.id ? " sel" : "");
-    b.textContent = `${POS[p.pos].short} ${p.name} ${rankOf(overall(p))}${overall(p)} ${conditionIcon(p)}`;
+    b.innerHTML = `${POS[p.pos].short} ${p.name} ${rankBadge(overall(p))}${overall(p)} ${conditionIcon(p)} ${miniAbilityHTML(p)}`;
     b.onclick = () => tapPlayer(p.id);
     br.appendChild(b);
   });
@@ -685,6 +752,7 @@ function renderPlayers(app) {
       <div class="pName">#${p.number} ${p.name}</div>
       <div>${p.grade}年 ${POS[p.pos].name} ${p.height}cm</div>
       <div>総合 ${rankBadge(overall(p))} <b>${overall(p)}</b> ${conditionIcon(p)} ${fatigueIcon(p)}</div>
+      <div>${miniAbilityHTML(p)}</div>
       <div>${p.skills.length ? p.skills.map(id => SKILLS[id].icon).join("") : "スキルなし"}</div>
     </div>`);
     card.onclick = () => { detailId = p.id; render(); };
@@ -717,10 +785,12 @@ function renderDetail(app) {
       </div>
       <div class="panel scrollY" style="flex:1">
         <h3>📊 能力</h3>
-        ${ABILITIES.map(a => `<div class="abilityRow">
+        ${ABILITIES.map(a => `<div class="abilityRow" title="${a.desc}">
           <span>${a.icon} ${a.name}</span>${rankBadge(p.ab[a.key])}
           <span class="bar"><i style="width:${clamp(p.ab[a.key], 0, 100)}%"></i></span>
-          <b>${Math.floor(p.ab[a.key])}</b></div>`).join("")}
+          <b>${Math.floor(p.ab[a.key])}${p.lastGain && p.lastGain[a.key] ? ` <span class="up">↑${p.lastGain[a.key]}</span>` : ""}</b></div>
+          <div class="abDesc">${a.desc}</div>`).join("")}
+        <div class="abDesc">ランク目安：S=90〜 A=80〜 B=70〜 C=60〜 D=50〜 E=40〜 F=30〜 G=〜29 ／ ↑は直近の練習で伸びた分</div>
         <h3 style="margin-top:10px">🏐 今シーズンの記録</h3>
         <div style="font-size:13px">💥スパイク得点 ${p.stats.spikePts} ／ 🧱ブロック ${p.stats.blockPts}
           ／ 🎯サービスエース ${p.stats.servePts} ／ 🛡️ディグ ${p.stats.digs}</div>
@@ -779,6 +849,10 @@ function renderClub(app) {
           ${S.manager >= 5 ? "MAX" : `強化 💰${S.manager * 12}万`}</button>
       </div>
       <button class="ghostBtn" id="restAll" style="margin-top:10px">🍙 マネージャー飯で全員回復（💰5万）</button>
+      <div style="font-size:13px;margin-top:10px;line-height:1.8">
+        ${reputationRank()}（評判 ${S.reputation}）<br>
+        🌟 特待生スカウト：${S.reputation >= 60 ? "評判60以上で翌年の新入生に特待生が来る！" : `評判60で解禁（あと${60 - S.reputation}）`}<br>
+        🧑‍🤝‍🧑 マネージャーLv${S.manager}：練習の大成功率UP・回復量UP</div>
     </div>
     <div class="panel scrollY" style="flex:1">
       <h3>📰 部活日誌</h3>
@@ -986,9 +1060,12 @@ function renderMatch(app) {
       <p>${opp ? `次の大会は${nm}日目、あと${nm - S.day}日。相手は<b>${opp.name}</b>（強さ目安 ${opp.level}）。` : "今シーズンの大会は終わった。"}</p>
       <p>練習で選手を育て、編成を整えてから臨もう。スタメン総合の平均は
         <b>${Math.round(S.lineup.map(id => overall(playerById(id))).reduce((a, b) => a + b, 0) / 6)}</b>。</p>
-      <div class="choiceRow"><button class="primaryBtn" id="toTrain">🃏 練習へ</button></div>
+      <div class="choiceRow">${!nm && (S.playedMatches || []).includes(SEASON_DAYS)
+        ? `<button class="primaryBtn" id="toNextYear">🌸 翌年へ進む</button>`
+        : `<button class="primaryBtn" id="toTrain">🃏 練習へ</button>`}</div>
     </div></div>`;
-    $("#toTrain").onclick = () => switchTab("train");
+    const tt = $("#toTrain"); if (tt) tt.onclick = () => switchTab("train");
+    const tn = $("#toNextYear"); if (tn) tn.onclick = () => nextYear();
     return;
   }
   if (!M) startMatch();
@@ -1015,6 +1092,7 @@ function renderMatch(app) {
             : `<button disabled>🔒 作戦は14日目解禁</button>`}
           <button id="timeoutBtn">⏸ タイムアウト(${M.timeouts})</button>
         </div>
+        <div class="matchAbilities" id="matchAbilities"></div>
         <div class="logBox" id="matchLog"></div>
         <button class="ghostBtn" id="skipMatch">⏩ 試合を最後まで飛ばす</button>
       </div>
@@ -1038,7 +1116,17 @@ function renderMatch(app) {
     $("#timeoutBtn").textContent = `⏸ タイムアウト(${M.timeouts})`;
   };
   updateScoreboard();
+  renderMatchAbilities();
   if (!M.running) runMatch();
+}
+function renderMatchAbilities() {
+  const el = $("#matchAbilities");
+  if (!el) return;
+  const six = S.lineup.map(playerById).filter(Boolean).concat([playerById(S.liberoId)].filter(Boolean));
+  el.innerHTML = `<div class="maTitle">📊 スタメン能力（タップで詳細）</div>` + six.map(p =>
+    `<button class="maRow" data-ma="${p.id}"><span>${POS[p.pos].short} ${p.name.split(" ")[0]}</span>
+     ${rankBadge(overall(p))}<b>${overall(p)}</b><span>${miniAbilityHTML(p)}</span></button>`).join("");
+  $$("[data-ma]", el).forEach(b => b.onclick = () => { detailId = +b.dataset.ma; switchTab("players"); });
 }
 function matchLog(msg) {
   if (!M) return;
@@ -1201,7 +1289,7 @@ async function animateRally(touches, usCourt, oppCourt) {
     const from = { ...ball };
     const starts = new Map([...actors.values()].map(a => [a, { x: a.x, y: a.y }]));
     if (caption) caption.textContent =
-      `${t.team === "us" ? "🏐" : "⚔️"} ${t.player.name} ${ACTION_LABEL[t.action] || ""}`;
+      `${t.team === "us" ? "🏐" : "⚔️"} ${t.player.name}（総合${rankOf(overall(t.player))}${overall(t.player)}） ${ACTION_LABEL[t.action] || ""}`;
     const phase = t.action === "serve" || t.action === "ace" ? "serve"
       : t.action.startsWith("block") ? "block"
       : t.action === "receive" || t.action === "dig" ? "receive"
@@ -1216,7 +1304,7 @@ async function animateRally(touches, usCourt, oppCourt) {
     await new Promise(resolve => {
       const frame = now => {
         const k = clamp((now - t0) / total, 0, 1);
-        const ease = 1 - Math.pow(1 - k, 2);
+        const ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // 加速→減速
         for (const a of actors.values()) {
           const st = starts.get(a);
           const nx = st.x + (a.tx - st.x) * ease, ny = st.y + (a.ty - st.y) * ease;
@@ -1259,8 +1347,19 @@ async function animateRally(touches, usCourt, oppCourt) {
             ctx.fillStyle = "#fff"; ctx.fillText(bt, pr.px, pr.py - ph - H * .043);
           }
         }
-        /* ボール */
+        /* ボール（軌跡つき） */
         const bp = project(ball.x, ball.y, W, H);
+        if (ballTo && k > .05) {
+          ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 2;
+          ctx.setLineDash([5, 6]); ctx.beginPath();
+          for (let s = 0; s <= 12; s++) {
+            const kk = k * s / 12, ee = kk < .5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2;
+            const pp = project(from.x + (ballTo.x - from.x) * ee, from.y + (ballTo.y - from.y) * ee, W, H);
+            const hh = (Math.sin(kk * Math.PI) * ballH + 18) * pp.scale * (H / 620);
+            s ? ctx.lineTo(pp.px, pp.py - hh) : ctx.moveTo(pp.px, pp.py - hh);
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        }
         ctx.fillStyle = "rgba(0,0,0,.3)";
         ctx.beginPath(); ctx.ellipse(bp.px, bp.py + 3, 9 * bp.scale, 3 * bp.scale, 0, 0, 7); ctx.fill();
         const byPx = bp.py - ball.h * bp.scale * (H / 620);
@@ -1315,7 +1414,7 @@ async function runMatch() {
       const lead = Math.abs(M.scoreUs - M.scoreOpp);
       if ((M.scoreUs >= target || M.scoreOpp >= target) && lead >= 2) break;
       if (!M.skipAll) await new Promise(r => setTimeout(r, S.speed === "slow" ? 650 : 260));
-      if (!$("#courtCanvas")) { M.running = false; return; } // 画面を離れた
+      while (M && !$("#courtCanvas")) await new Promise(r => setTimeout(r, 400)); // 画面を離れたら一時停止
     }
     if (M.scoreUs > M.scoreOpp) M.setsUs++; else M.setsOpp++;
     matchLog(`📋 第${M.set}セット終了 ${M.scoreUs}-${M.scoreOpp}（セット ${M.setsUs}-${M.setsOpp}）`);
@@ -1342,20 +1441,25 @@ function finishMatch() {
     p.trust = clamp(p.trust + (won ? 5 : 1), 0, 100);
   });
   const oppName = M.oppName, sets = `${M.setsUs}-${M.setsOpp}`;
+  const matchDay = S.day;
+  if (!S.playedMatches.includes(matchDay)) S.playedMatches.push(matchDay);
   M = null;
+  if (!isFinal && S.day < SEASON_DAYS) S.day += 1;  // 大会日の翌日へ（ここで止まっていた）
+  drawHand(S); selCard = 0;
+  checkUnlocks();
   save();
   showModal(`<h2>${won ? "🏆 勝利！" : "😢 敗北…"}</h2>
     <p>vs ${oppName}　セット ${sets}${isFinal && won ? "<br><b>🎉 全国制覇！青葉台高校、頂点に立った！</b>" : ""}</p>
-    <p>${S.day >= SEASON_DAYS ? "シーズン終了。3年生が卒業し、新入生が入ってくる。" : "次の大会に向けて、また練習だ。"}</p>
+    <p>${isFinal ? "シーズン終了。3年生が卒業し、新入生が入ってくる。" : `次の大会に向けて、また練習だ。（${S.day}日目から再開）`}</p>
     <div class="choiceRow">
-      ${S.day >= SEASON_DAYS
+      ${isFinal
         ? `<button class="primaryBtn" id="nextYear">🌸 翌年へ進む</button>`
         : `<button class="primaryBtn" id="afterMatch">🃏 練習に戻る</button>`}
-    </div>`);
+    </div>`, () => { if (isFinal) nextYear(); else switchTab("train"); });
   const am = $("#afterMatch");
-  if (am) am.onclick = () => { hideModal(); switchTab("train"); };
+  if (am) am.onclick = () => { modalOnClose = null; hideModal(); switchTab("train"); };
   const ny = $("#nextYear");
-  if (ny) ny.onclick = () => { hideModal(); nextYear(); };
+  if (ny) ny.onclick = () => { modalOnClose = null; hideModal(); nextYear(); };
   renderStatus();
 }
 function nextYear() {
@@ -1385,7 +1489,8 @@ function nextYear() {
     S.lineup.push(extra.id);
   }
   S.liberoId = (byPos("L")[0] || S.players[0]).id;
-  S.year++; S.day = 1; S.champion = false;
+  graduates.forEach(p => addLog(`🎓 ${p.name}は${overall(p) >= 62 ? "強豪大学へ進学！" : overall(p) >= 50 ? "大学バレー部へ進学" : "母校を応援するOBになった"}`));
+  S.year++; S.day = 1; S.champion = false; S.playedMatches = [];
   drawHand(S);
   addLog(`🌸 ${S.year}年目スタート。卒業生：${graduates.map(p => p.name).join("、") || "なし"}`);
   save(); switchTab("home");
@@ -1471,5 +1576,6 @@ function init() {
 if (typeof document !== "undefined" && document.getElementById("app")) init();
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { SKILLS, MENUS, newGame, generateRally, courtSix, makeOpponentTeam,
-    squareType, overall, rankOf, ABILITIES, POS, setState: s => { S = s; }, getState: () => S };
+    squareType, overall, rankOf, ABILITIES, POS, nextMatchDay, landingDay, greatChance,
+    setState: s => { S = s; }, getState: () => S };
 }

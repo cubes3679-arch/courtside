@@ -231,3 +231,26 @@ body.rotated .groupBox .members{font-size:9px}
   body:not(.rotated) .pCard{min-height:86px}
   body:not(.rotated) .groupRow{grid-template-columns:1fr}
 }
+
+/* v4: 能力ミニ表示・マスの色・試合サイド能力 */
+.miniAb{display:inline-block;background:rgba(255,255,255,.14);border-radius:6px;
+  padding:0 4px;margin:0 1px;font-size:10px;white-space:nowrap}
+.miniAb b{color:#ffd9a0}
+.abDesc{font-size:10px;color:#9db9dd;margin:-2px 0 3px 110px;line-height:1.4}
+.square.eventSq{background:rgba(46,168,255,.38)}
+.square.fundsSq{background:rgba(255,209,102,.32)}
+.square.restSq{background:rgba(125,216,125,.32)}
+.square.boostSq{background:rgba(255,215,0,.45);color:#5a4300}
+.square.boostSq small{color:#7a5c00}
+.square.badSq{background:rgba(248,113,113,.38)}
+.matchAbilities{background:rgba(0,0,0,.28);border-radius:12px;padding:6px 8px;flex:0 0 auto}
+.maTitle{font-size:11px;color:#ffd9a0;font-weight:700;margin-bottom:3px}
+.maRow{display:flex;align-items:center;gap:4px;width:100%;background:transparent;color:#eef4ff;
+  font-size:11px;padding:2px 0;text-align:left;white-space:nowrap;overflow:hidden}
+.maRow:active{background:rgba(255,170,60,.3)}
+.slot{width:118px}
+@media (max-height:480px){
+  .matchAbilities{padding:4px 6px}.maTitle{display:none}
+  .maRow{font-size:10px;padding:1px 0}.miniAb{font-size:9px}
+  .logBox{font-size:11px;line-height:1.5}
+}
