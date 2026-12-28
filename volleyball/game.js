@@ -1,6 +1,6 @@
 "use strict";
-/* 栄冠バレー v2 — 横画面・全画面対応の高校バレーボール育成ゲーム */
-const VERSION = "v2";
+/* 栄冠バレー v3 — 横画面・全画面対応の高校バレーボール育成ゲーム */
+const VERSION = "v3";
 const SAVE_KEY = "volleyball-eikan.v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -21,17 +21,19 @@ const ABILITIES = [
   { key: "mental",  icon: "🧠", name: "メンタル" },
 ];
 const POS = {
-  S:  { name: "セッター",       short: "S",  group: "link" },
+  S:  { name: "セッター",       short: "S",  group: "setter" },
   OH: { name: "アウトサイド",   short: "OH", group: "spike" },
   OP: { name: "オポジット",     short: "OP", group: "spike" },
   MB: { name: "ミドルブロッカー", short: "MB", group: "block" },
-  L:  { name: "リベロ",         short: "L",  group: "link" },
+  L:  { name: "リベロ",         short: "L",  group: "libero" },
 };
 const GROUPS = [
-  { key: "spike", icon: "💥", name: "スパイカー組", desc: "OH・OP" },
-  { key: "block", icon: "🧱", name: "ブロッカー組", desc: "MB" },
-  { key: "link",  icon: "🤲", name: "つなぎ組",     desc: "S・L" },
+  { key: "setter", icon: "🤲", name: "セッター組",   desc: "S" },
+  { key: "libero", icon: "🛡️", name: "リベロ組",     desc: "L" },
+  { key: "spike",  icon: "💥", name: "スパイカー組", desc: "OH・OP" },
+  { key: "block",  icon: "🧱", name: "ブロッカー組", desc: "MB" },
 ];
+const DEFAULT_GROUP_MENUS = { setter: "toss", libero: "receive", spike: "attack", block: "block" };
 /* 練習メニュー: gain=伸びる能力, fit=ポジション適性（0=ほぼ意味なし） */
 const MENUS = [
   { key: "serve",   icon: "🎯", name: "サーブ練習",   gain: { serve: 1 },            fit: { S: .8, OH: 1, OP: 1, MB: .7, L: 0 } },
@@ -155,7 +157,7 @@ function newGame() {
     year: 1, day: 1, players, lineup, liberoId: byPos("L")[0].id,
     reputation: 10, funds: 30, popularity: 12,
     facilities: { court: 1, gym: 1, video: 0 }, manager: 1,
-    groupMenus: { spike: "attack", block: "block", link: "receive" },
+    groupMenus: { ...DEFAULT_GROUP_MENUS },
     hand: [], wins: 0, losses: 0, champion: false,
     tutorialStep: 0, tutorialDone: false, unlocked: { lineup: false, club: false, tactics: false },
     log: ["🏐 青葉台高校バレーボール部、始動！まずは練習カードで選手を育てよう。"],
@@ -177,6 +179,14 @@ function load() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
+    /* v2以前: セッターとリベロが「つなぎ組(link)」で一緒だったので分ける */
+    const gm = s.groupMenus || {};
+    if (gm.link !== undefined && gm.setter === undefined && gm.libero === undefined) {
+      gm.libero = gm.link;
+      gm.setter = gm.link === "receive" ? "toss" : gm.link;
+      delete gm.link;
+    }
+    s.groupMenus = { ...DEFAULT_GROUP_MENUS, ...gm };
     uidSeq = Math.max(...s.players.map(p => p.id)) + 1;
     return s;
   } catch (e) { return null; }
@@ -461,9 +471,9 @@ function renderTrain(app) {
       ${GROUPS.map(g => {
         const members = S.players.filter(p => POS[p.pos].group === g.key);
         return `<div class="groupBox"><h4>${g.icon} ${g.name}（${g.desc}）</h4>
-          <div class="members">${members.map(p => `${p.name}${p.menuOverride ? "📌" : ""}`).join("、")}</div>
+          <div class="members">${members.map(p => `${p.name.split(" ")[0]}${p.menuOverride ? "📌" : ""}`).join("、")}</div>
           <div class="menuBtns">${MENUS.map(m =>
-            `<button data-group="${g.key}" data-menu="${m.key}" class="${S.groupMenus[g.key] === m.key ? "on" : ""}">${m.icon}${m.name.replace("練習", "").replace("守備・つなぎ", "守備").replace("メンタル・座学", "座学").replace("チーム連携", "連携")}</button>`).join("")}
+            `<button data-group="${g.key}" data-menu="${m.key}" title="${m.name}" class="${S.groupMenus[g.key] === m.key ? "on" : ""}">${m.icon}${({serve:"サーブ",attack:"攻撃",receive:"守備",toss:"トス",block:"壁",defense:"つなぎ",physical:"体力",mental:"座学",team:"連携",rest:"休養"})[m.key]}</button>`).join("")}
           </div></div>`;
       }).join("")}
     </div>
@@ -720,7 +730,7 @@ function renderDetail(app) {
           ${MENUS.map(m => `<button data-ov="${m.key}" class="${p.menuOverride === m.key ? "on" : ""}">${m.icon}${m.name.replace("練習", "")}</button>`).join("")}
         </div>
         <div style="font-size:12px;color:#b9d2f5;margin-top:4px">
-          例：リベロに🤲トスを個別指定すれば、つなぎ組がレシーブ練習でもこの選手だけトス練習になるよ。</div>
+          例：リベロに🤲トスを個別指定すれば、リベロ組がレシーブ練習でもこの選手だけトス練習になるよ。</div>
       </div>
       <div class="panel scrollY" style="flex:0 0 270px">
         <h3>✨ スキル（${p.skills.length}個）</h3>
@@ -807,7 +817,7 @@ function renderHelp(app) {
     <h2>❓ 遊び方</h2>
     <div class="resultList">
       <div>🃏 <b>練習カード</b>を選ぶと日程マスが進む。止まるマスはカレンダーで光るよ。</div>
-      <div>👥 練習は<b>スパイカー組・ブロッカー組・つなぎ組</b>ごとにメニューを選べる。リベロにサーブ練習は意味がないけど、選手詳細で個別指定すればトス練習もさせられる。</div>
+      <div>👥 練習は<b>セッター組・リベロ組・スパイカー組・ブロッカー組</b>ごとにメニューを選べる。リベロはレシーブ、セッターはトスのように別々に指定できるよ。選手詳細で個別指定もできる。</div>
       <div>✨ <b>スキルマス</b>で40種のスキルを習得。試合で発動するとバッジと効果%が出る。</div>
       <div>🏆 21日ごとに<b>大会</b>。作戦（14日目解禁）と交代で勝ちを目指そう。84日目の決勝に勝てば全国制覇！</div>
       <div>📖 ルール：同じ選手の連続タッチ禁止（ブロックのワンタッチ後はOK）、リベロはアタック・サーブ・ブロック不可、ローテーションでサーブ順が回る。</div>
