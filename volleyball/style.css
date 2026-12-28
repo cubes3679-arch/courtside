@@ -76,20 +76,36 @@ header{display:flex;align-items:center;gap:10px;padding:6px 12px;flex:0 0 auto;
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
 .legend{font-size:11px;color:#b9d2f5;display:flex;gap:10px;flex-wrap:wrap}
 
-/* ===== 練習カード ===== */
-.cardRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+/* ===== 練習画面（横画面：左カレンダー／右カード＋ボタン／下に組メニュー） ===== */
+.trainScreen{gap:8px}
+.trainTop{display:flex;gap:8px;flex:1;min-height:0}
+.trainCal{flex:1.05;display:flex;flex-direction:column;min-width:0;padding:8px 10px}
+.trainCal h3{margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trainCal .board{flex:1;grid-auto-rows:1fr;gap:3px;min-height:0}
+.trainCal .square{aspect-ratio:auto;font-size:13px;line-height:1.15;min-height:0;padding:1px 0}
+.trainCal .square small{font-size:8px}
+.trainCal .legend{font-size:10px;gap:4px 8px;margin-top:4px;line-height:1.4}
+.trainSide{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.trainSide .cardRow{flex:1;grid-template-rows:1fr 1fr;min-height:0}
+.trainAction{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.trainSummary{flex:1;font-size:12px;line-height:1.5;min-width:0}
+.trainAction .primaryBtn{flex:0 0 auto;padding:10px 16px}
+.cardRow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pCard{background:linear-gradient(170deg,#fff7ea,#ffe3c2);color:#40260a;border-radius:12px;
-  padding:8px;text-align:left;border:3px solid transparent;min-height:104px}
+  padding:7px 9px;text-align:left;border:3px solid transparent;min-height:0;overflow:hidden}
 .pCard.sel{border-color:#f97316;box-shadow:0 0 0 3px rgba(255,170,60,.5)}
-.pCard .pIcon{font-size:24px}
-.pCard .pName{font-weight:800;font-size:14px}
-.pCard .pMeta{font-size:11px;line-height:1.55;color:#6b4a22}
-.groupRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.groupBox{background:rgba(0,0,0,.25);border-radius:12px;padding:8px}
-.groupBox h4{margin:0 0 4px;font-size:13px;color:#ffd9a0}
-.groupBox .members{font-size:11px;color:#b9d2f5;min-height:26px;line-height:1.5}
+.pCard .pIcon{font-size:19px;line-height:1.2}
+.pCard .pName{font-weight:800;font-size:14px;line-height:1.3}
+.pCard .pMeta{font-size:11px;line-height:1.5;color:#6b4a22}
+.groupRow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:0 0 auto}
+.groupBox{background:rgba(0,0,0,.25);border-radius:12px;padding:6px 8px;min-width:0}
+.groupBox h4{margin:0;font-size:12px;color:#ffd9a0;display:inline}
+.groupBox .members{font-size:10px;color:#b9d2f5;line-height:1.4;display:inline;margin-left:6px}
 .menuBtns{display:flex;flex-wrap:wrap;gap:4px}
 .menuBtns button{background:rgba(255,255,255,.13);color:#eef4ff;padding:4px 8px;font-size:12px}
+.trainScreen .menuBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:5px}
+.trainScreen .menuBtns button{padding:3px 2px;font-size:11px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menuBtns button.on{background:#f97316;font-weight:700}
 
 /* ===== 選手 ===== */
@@ -169,8 +185,49 @@ header{display:flex;align-items:center;gap:10px;padding:6px 12px;flex:0 0 auto;
   background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;font-size:13px}
 @media (max-height:480px){
   .titleBox h1{font-size:16px}.titleBox p{display:none}
+  header{padding:4px 10px}
+  .statChip{padding:2px 8px;font-size:11px}
+  .iconBtn{padding:5px 8px;font-size:13px}
   #tabs{flex-basis:76px}#tabs button{padding:6px 2px;font-size:12px}
   #tabs button .tabIcon{font-size:16px}
-  .pCard{min-height:88px}.playerCard canvas{width:38px;height:54px}
+  #app{padding:7px 10px}
+  .trainScreen{gap:6px}.trainTop{gap:6px}.trainSide{gap:6px}
+  .pCard{padding:5px 8px}.pCard .pIcon{font-size:16px}
+  .pCard .pName{font-size:13px}.pCard .pMeta{font-size:10px;line-height:1.45}
+  .trainSummary{font-size:11px}
+  .trainAction .primaryBtn{padding:9px 14px;font-size:14px}
+  .groupRow{gap:6px}.trainScreen .menuBtns button{font-size:9px;padding:2px 1px;letter-spacing:-.04em}
+  .trainCal .square{font-size:12px}.trainCal .square small{font-size:7px}
+  .groupBox .members{font-size:9px}
+  .playerCard canvas{width:38px;height:54px}
   .scoreBoard .score{font-size:28px}
+}
+/* 回転モード（実効高さが短い）でも同じコンパクト表示にする */
+body.rotated .titleBox h1{font-size:16px}body.rotated .titleBox p{display:none}
+body.rotated header{padding:4px 10px}
+body.rotated .statChip{padding:2px 8px;font-size:11px}
+body.rotated .iconBtn{padding:5px 8px;font-size:13px}
+body.rotated #tabs{flex-basis:76px}body.rotated #tabs button{padding:6px 2px;font-size:12px}
+body.rotated #tabs button .tabIcon{font-size:16px}
+body.rotated #app{padding:7px 10px}
+body.rotated .trainScreen{gap:6px}body.rotated .trainTop{gap:6px}body.rotated .trainSide{gap:6px}
+body.rotated .pCard{padding:5px 8px}body.rotated .pCard .pIcon{font-size:16px}
+body.rotated .pCard .pName{font-size:13px}body.rotated .pCard .pMeta{font-size:10px;line-height:1.45}
+body.rotated .trainSummary{font-size:11px}
+body.rotated .trainAction .primaryBtn{padding:9px 14px;font-size:14px}
+body.rotated .groupRow{gap:6px}
+body.rotated .trainScreen .menuBtns button{font-size:9px;padding:2px 1px;letter-spacing:-.04em}
+body.rotated .trainCal .square{font-size:12px}body.rotated .trainCal .square small{font-size:7px}
+body.rotated .groupBox .members{font-size:9px}
+/* 縦画面（回転モードでないとき）は縦積み＋スクロールで全要素に届くようにする */
+@media (orientation:portrait){
+  body:not(.rotated) .trainScreen{overflow-y:auto;padding-right:2px}
+  body:not(.rotated) .trainTop{flex-direction:column;flex:0 0 auto}
+  body:not(.rotated) .trainCal .board{flex:0 0 auto;grid-auto-rows:30px;gap:2px}
+  body:not(.rotated) .trainCal .square{font-size:11px}
+  body:not(.rotated) .trainCal .square small{font-size:7px}
+  body:not(.rotated) .trainSide{flex:0 0 auto}
+  body:not(.rotated) .trainSide .cardRow{flex:0 0 auto;grid-template-rows:none}
+  body:not(.rotated) .pCard{min-height:86px}
+  body:not(.rotated) .groupRow{grid-template-columns:1fr}
 }

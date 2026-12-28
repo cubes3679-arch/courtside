@@ -1,6 +1,6 @@
 "use strict";
-/* 栄冠バレー v1 — 横画面・全画面対応の高校バレーボール育成ゲーム */
-const VERSION = "v1";
+/* 栄冠バレー v2 — 横画面・全画面対応の高校バレーボール育成ゲーム */
+const VERSION = "v2";
 const SAVE_KEY = "volleyball-eikan.v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -436,17 +436,26 @@ function landingDay(card) {
 function renderTrain(app) {
   const card = S.hand[selCard] || S.hand[0];
   const land = landingDay(card);
-  app.innerHTML = `<div class="screen">
-    <div class="panel" style="flex:0 0 auto">
-      <h3>📅 日程カレンダー（選んだカードで止まるマスが光るよ）</h3>
-      ${boardHTML(land)}
-    </div>
-    <div class="cardRow">
-      ${S.hand.map((c, i) => `<button class="pCard ${i === selCard ? "sel" : ""}" data-card="${i}">
-        <div class="pIcon">${c.icon}</div><div class="pName">${c.name}</div>
-        <div class="pMeta">📅 ${c.days}日進む ／ ${c.fatigue >= 0 ? `🥵 疲労+${c.fatigue}` : `😴 疲労${c.fatigue}`}<br>
-        📈 効果×${c.boost}${c.rep ? ` ／ ⭐評判+${c.rep}` : ""}${c.trust ? ` ／ 🤝信頼+${c.trust}` : ""}</div>
-      </button>`).join("")}
+  app.innerHTML = `<div class="screen trainScreen">
+    <div class="trainTop">
+      <div class="panel trainCal">
+        <h3>📅 日程カレンダー（止まるマスが光るよ）</h3>
+        ${boardHTML(land)}
+      </div>
+      <div class="trainSide">
+        <div class="cardRow">
+          ${S.hand.map((c, i) => `<button class="pCard ${i === selCard ? "sel" : ""}" data-card="${i}">
+            <div class="pIcon">${c.icon}</div><div class="pName">${c.name}</div>
+            <div class="pMeta">📅 ${c.days}日進む ／ ${c.fatigue >= 0 ? `🥵 疲労+${c.fatigue}` : `😴 疲労${c.fatigue}`}<br>
+            📈 効果×${c.boost}${c.rep ? ` ／ ⭐評判+${c.rep}` : ""}${c.trust ? ` ／ 🤝信頼+${c.trust}` : ""}</div>
+          </button>`).join("")}
+        </div>
+        <div class="trainAction">
+          <div class="trainSummary">🎯 ${land}日目の「${SQUARE_INFO[squareType(land)].icon}${SQUARE_INFO[squareType(land)].label}」マスに止まる
+            ／ 📌は個別メニュー指定中（選手詳細で変更）</div>
+          <button class="primaryBtn" id="doTrain">▶ この練習で進む</button>
+        </div>
+      </div>
     </div>
     <div class="groupRow">
       ${GROUPS.map(g => {
@@ -454,14 +463,9 @@ function renderTrain(app) {
         return `<div class="groupBox"><h4>${g.icon} ${g.name}（${g.desc}）</h4>
           <div class="members">${members.map(p => `${p.name}${p.menuOverride ? "📌" : ""}`).join("、")}</div>
           <div class="menuBtns">${MENUS.map(m =>
-            `<button data-group="${g.key}" data-menu="${m.key}" class="${S.groupMenus[g.key] === m.key ? "on" : ""}">${m.icon}${m.name.replace("練習", "")}</button>`).join("")}
+            `<button data-group="${g.key}" data-menu="${m.key}" class="${S.groupMenus[g.key] === m.key ? "on" : ""}">${m.icon}${m.name.replace("練習", "").replace("守備・つなぎ", "守備").replace("メンタル・座学", "座学").replace("チーム連携", "連携")}</button>`).join("")}
           </div></div>`;
       }).join("")}
-    </div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <div style="flex:1;font-size:13px">🎯 ${land}日目の「${SQUARE_INFO[squareType(land)].icon}${SQUARE_INFO[squareType(land)].label}」マスに止まる
-        ／ 📌は個別メニュー指定中（選手詳細で変更）</div>
-      <button class="primaryBtn" id="doTrain">▶ この練習で進む</button>
     </div>
   </div>`;
   $$(".pCard", app).forEach(b => b.onclick = () => { selCard = +b.dataset.card; render(); });
