@@ -248,3 +248,18 @@ html:fullscreen #tabs,html:-webkit-full-screen #tabs{width:min(900px,100%)}
 .trainActionBar{position:sticky;bottom:64px;z-index:14;background:rgba(255,255,255,.97);border:1.5px solid #f2c9a4;border-radius:16px;padding:10px;margin-top:12px;box-shadow:0 -6px 20px rgba(18,41,77,.12)}
 .trainActionBar .selSummary{margin:0 0 10px}
 @media(orientation:landscape) and (max-height:560px){.stickyBoard{top:52px}.trainActionBar{bottom:52px}}
+
+/* 試合実況・結果カード v11 */
+.playCaption{margin-top:10px;background:linear-gradient(90deg,#0d2142,#173f73);color:#fff;
+ border-radius:12px;padding:10px 13px;font-weight:800;font-size:15px;min-height:42px;
+ display:flex;align-items:center;box-shadow:var(--shadow)}
+.resultCard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0;
+ background:linear-gradient(180deg,#fff,#f6f9fd);border:1.5px solid #d7e6f7;
+ border-radius:14px;padding:10px 12px;animation:resultIn .35s ease}
+.resultCard b{font-size:15px;color:var(--navy)}
+.resultOutcome{font-weight:900;color:var(--orange);font-size:17px}
+.resultChips{display:flex;flex-wrap:wrap;gap:2px}
+@keyframes resultIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scorePop{animation:scorePop .5s ease;color:#ffb27a}
+@keyframes scorePop{0%{transform:scale(1)}35%{transform:scale(1.45)}100%{transform:scale(1)}}
+.scoreboard b{display:inline-block}
