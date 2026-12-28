@@ -1,6 +1,6 @@
 "use strict";
-/* 栄冠バレー v4 — 横画面・全画面対応の高校バレーボール育成ゲーム */
-const VERSION = "v4";
+/* 栄冠バレー v5 — 横画面・全画面対応の高校バレーボール育成ゲーム */
+const VERSION = "v5";
 const SAVE_KEY = "volleyball-eikan.v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -1241,14 +1241,328 @@ const ACTION_LABEL = {
   kill: "決まった！💥", block: "ワンタッチ！", blockPoint: "シャットアウト！🧱",
   spikeError: "スパイクミス…", twoAttack: "ツーアタック！",
 };
+
+/* ===== 試合シーン 3D描画（WebGL / Three.js、使えない環境では2Dにフォールバック） ===== */
+let VB3 = null;
+const vb3MatCache = new Map();
+function vb3Mat(color, rough) {
+  const key = color + "|" + (rough || .8);
+  if (!vb3MatCache.has(key))
+    vb3MatCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: rough || .8, metalness: .05 }));
+  return vb3MatCache.get(key);
+}
+function vb3TextSprite(text, bg, fg, scale) {
+  const c = document.createElement("canvas"); c.width = 320; c.height = 84;
+  const g = c.getContext("2d");
+  g.fillStyle = bg; g.beginPath(); g.roundRect(4, 8, 312, 68, 20); g.fill();
+  g.fillStyle = fg; g.font = "800 38px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 160, 44);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(1.9 * (scale || 1), .5 * (scale || 1), 1);
+  return sp;
+}
+function vb3CourtTexture() {
+  const c = document.createElement("canvas"); c.width = 1400; c.height = 860;
+  const g = c.getContext("2d");
+  const X = x => (x + 13) / 26 * 1400, Y = y => (y + 8) / 16 * 860;
+  g.fillStyle = "#274b73"; g.fillRect(0, 0, 1400, 860);                    // 周囲
+  const wood = g.createLinearGradient(0, 0, 1400, 0);
+  wood.addColorStop(0, "#d99a55"); wood.addColorStop(.5, "#e8b06a"); wood.addColorStop(1, "#d99a55");
+  g.fillStyle = wood; g.fillRect(X(-10.6), Y(-5.9), X(10.6) - X(-10.6), Y(5.9) - Y(-5.9));
+  g.strokeStyle = "rgba(140,84,32,.35)"; g.lineWidth = 2;
+  for (let x = -10.6; x <= 10.6; x += .8) { g.beginPath(); g.moveTo(X(x), Y(-5.9)); g.lineTo(X(x), Y(5.9)); g.stroke(); }
+  g.fillStyle = "rgba(37,99,235,.16)"; g.fillRect(X(-9), Y(-4.5), X(0) - X(-9), Y(4.5) - Y(-4.5));
+  g.fillStyle = "rgba(249,115,22,.14)"; g.fillRect(X(0), Y(-4.5), X(9) - X(0), Y(4.5) - Y(-4.5));
+  g.strokeStyle = "#fff"; g.lineWidth = 7;
+  g.strokeRect(X(-9), Y(-4.5), X(9) - X(-9), Y(4.5) - Y(-4.5));
+  g.lineWidth = 5;
+  [-3, 3].forEach(x => { g.beginPath(); g.moveTo(X(x), Y(-4.5)); g.lineTo(X(x), Y(4.5)); g.stroke(); });
+  g.strokeStyle = "rgba(255,255,255,.65)"; g.setLineDash([16, 12]);
+  g.beginPath(); g.moveTo(X(0), Y(-4.5)); g.lineTo(X(0), Y(4.5)); g.stroke(); g.setLineDash([]);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+function vb3BuildScene(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x10233f);
+  scene.fog = new THREE.Fog(0x10233f, 34, 60);
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, .1, 120);
+  camera.position.set(0, 12.5, 17.5);
+  camera.lookAt(0, .4, -.6);
+  scene.add(new THREE.HemisphereLight(0xdcecff, 0x5a4028, .95));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  sun.position.set(7, 16, 8); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -14; sun.shadow.camera.right = 14;
+  sun.shadow.camera.top = 10; sun.shadow.camera.bottom = -10;
+  sun.shadow.camera.far = 45; sun.shadow.bias = -.0006;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfd8ff, .45);
+  fill.position.set(-9, 10, -6); scene.add(fill);
+  /* 床・コート */
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 16),
+    new THREE.MeshStandardMaterial({ map: vb3CourtTexture(), roughness: .55, metalness: .04 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const hall = new THREE.Mesh(new THREE.PlaneGeometry(70, 44), vb3Mat("#16283f", 1));
+  hall.rotation.x = -Math.PI / 2; hall.position.y = -.03; scene.add(hall);
+  /* ネット */
+  const netGroup = new THREE.Group();
+  const netCanvas = document.createElement("canvas"); netCanvas.width = 512; netCanvas.height = 64;
+  const ng = netCanvas.getContext("2d");
+  ng.strokeStyle = "rgba(235,245,255,.85)"; ng.lineWidth = 1.4;
+  for (let x = 0; x <= 512; x += 16) { ng.beginPath(); ng.moveTo(x, 0); ng.lineTo(x, 64); ng.stroke(); }
+  for (let y = 0; y <= 64; y += 16) { ng.beginPath(); ng.moveTo(0, y); ng.lineTo(512, y); ng.stroke(); }
+  const netTex = new THREE.CanvasTexture(netCanvas);
+  netTex.wrapS = THREE.RepeatWrapping; netTex.repeat.x = 2;
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 1),
+    new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
+  net.rotation.y = Math.PI / 2; net.position.y = 1.93; netGroup.add(net);
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(.06, .09, 10.4), vb3Mat("#ffffff", .6));
+  tape.position.y = 2.45; tape.castShadow = true; netGroup.add(tape);
+  [-5.25, 5.25].forEach(z => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, 2.6, 10), vb3Mat("#334155", .5));
+    post.position.set(0, 1.3, z); post.castShadow = true; netGroup.add(post);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, 1.5, 10), vb3Mat("#1d4ed8", .8));
+    pad.position.set(0, .85, z); netGroup.add(pad);
+  });
+  [-4.5, 4.5].forEach(z => {
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .85, 6), vb3Mat("#ef4444", .5));
+    ant.position.set(0, 2.82, z); netGroup.add(ant);
+  });
+  scene.add(netGroup);
+  /* 観客席（奥と左右） */
+  const standMat = vb3Mat("#1e3a5f", .95);
+  for (let row = 0; row < 5; row++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(26, .55, 1.1), standMat);
+    step.position.set(0, .3 + row * .58, -8.6 - row * 1.05); scene.add(step);
+  }
+  const crowdGeo = new THREE.SphereGeometry(.17, 7, 6);
+  const crowd = new THREE.InstancedMesh(crowdGeo,
+    new THREE.MeshStandardMaterial({ roughness: .9 }), 320);
+  const dummy = new THREE.Object3D(), col = new THREE.Color();
+  let ci = 0;
+  for (let row = 0; row < 5 && ci < 320; row++)
+    for (let i = 0; i < 64 && ci < 320; i++) {
+      dummy.position.set(-12.4 + i * .4 + (row % 2) * .18, .95 + row * .58, -8.6 - row * 1.05);
+      dummy.scale.set(1, 1.35, 1); dummy.updateMatrix();
+      crowd.setMatrixAt(ci, dummy.matrix);
+      crowd.setColorAt(ci, col.setHSL((i * 37 + row * 61) % 360 / 360, .5, .45));
+      ci++;
+    }
+  scene.add(crowd);
+  const banner = vb3TextSprite("🏐 青葉台高校", "rgba(29,78,216,.95)", "#fff", 2.6);
+  banner.position.set(0, 4.6, -9.4); scene.add(banner);
+  /* ボール */
+  const bc = document.createElement("canvas"); bc.width = 256; bc.height = 128;
+  const bg2 = bc.getContext("2d");
+  bg2.fillStyle = "#ffffff"; bg2.fillRect(0, 0, 256, 128);
+  bg2.fillStyle = "#2563eb"; bg2.beginPath(); bg2.ellipse(58, 64, 44, 66, .5, 0, 7); bg2.fill();
+  bg2.fillStyle = "#f97316"; bg2.beginPath(); bg2.ellipse(178, 58, 46, 68, -.5, 0, 7); bg2.fill();
+  bg2.fillStyle = "#facc15"; bg2.beginPath(); bg2.ellipse(122, 96, 38, 34, 0, 0, 7); bg2.fill();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.17, 22, 16),
+    new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(bc), roughness: .45 }));
+  ball.castShadow = true; scene.add(ball);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(26 * 3), 3));
+  const trail = new THREE.Line(trailGeo,
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
+  scene.add(trail);
+  return { canvas, renderer, scene, camera, ball, trail, trailPts: [], models: new Map(), badgeSprite: null };
+}
+function vb3Limb(r1, r2, len, mat) {
+  const geo = new THREE.CylinderGeometry(r1, r2, len, 9);
+  geo.translate(0, -len / 2, 0);
+  const m = new THREE.Mesh(geo, mat); m.castShadow = true; return m;
+}
+function vb3BuildPlayer(p, jersey) {
+  const s = (p.height || 178) / 178 * (p.look.build || 1);
+  const skin = vb3Mat(p.look.skin, .65), hairM = vb3Mat(p.look.hair, .85),
+        jer = vb3Mat(jersey, .7), dark = vb3Mat("#1f2a44", .85), white = vb3Mat("#f5f7fa", .6);
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); hips.position.y = .94; root.add(hips);
+  const shorts = new THREE.Mesh(new THREE.CylinderGeometry(.205, .23, .34, 12), dark);
+  shorts.scale.z = .78; shorts.position.y = -.06; shorts.castShadow = true; hips.add(shorts);
+  const torsoG = new THREE.Group(); torsoG.position.y = .08; hips.add(torsoG);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(.225, .175, .6, 14), jer);
+  torso.scale.z = .74; torso.position.y = .3; torso.castShadow = true; torsoG.add(torso);
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(.232, .228, .07, 14), white);
+  stripe.scale.z = .74; stripe.position.y = .53; torsoG.add(stripe);
+  if (p.number) {
+    const nc = document.createElement("canvas"); nc.width = nc.height = 128;
+    const ng = nc.getContext("2d");
+    ng.fillStyle = "#fff"; ng.font = "900 84px sans-serif";
+    ng.textAlign = "center"; ng.textBaseline = "middle"; ng.fillText(p.number, 64, 68);
+    const ntex = new THREE.CanvasTexture(nc);
+    [1, -1].forEach(side => {
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3),
+        new THREE.MeshBasicMaterial({ map: ntex, transparent: true }));
+      plate.position.set(0, .34, side * .172);
+      if (side < 0) plate.rotation.y = Math.PI;
+      torsoG.add(plate);
+    });
+  }
+  const headG = new THREE.Group(); headG.position.y = .72; torsoG.add(headG);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.055, .065, .12, 8), skin);
+  neck.position.y = -.04; headG.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.148, 18, 14), skin);
+  head.scale.set(.92, 1.05, .98); head.position.y = .13; head.castShadow = true; headG.add(head);
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(.156, 18, 12, 0, Math.PI * 2, 0, Math.PI * (p.look.hairStyle === 3 ? .42 : .58)), hairM);
+  hair.scale.set(.95, 1.02, 1); hair.position.set(0, .155, -.018); hair.castShadow = true; headG.add(hair);
+  if (p.look.hairStyle === 1) for (let i = -2; i <= 2; i++) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(.035, .13, 6), hairM);
+    spike.position.set(i * .055, .31, -.01); spike.rotation.z = -i * .18; headG.add(spike);
+  }
+  [-1, 1].forEach(side => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.016, 6, 6), vb3Mat("#26222a", .4));
+    eye.position.set(side * .052, .14, .138); headG.add(eye);
+  });
+  const mkArm = side => {
+    const sh = new THREE.Group(); sh.position.set(side * .27, .54, 0); torsoG.add(sh);
+    const sleeve = vb3Limb(.085, .07, .2, jer); sh.add(sleeve);
+    sh.add(vb3Limb(.058, .05, .34, skin));
+    const el = new THREE.Group(); el.position.y = -.34; sh.add(el);
+    const sleeve2 = vb3Limb(.062, .055, .2, jer); el.add(sleeve2);   // アームスリーブ
+    el.add(vb3Limb(.048, .042, .3, skin));
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.055, 9, 8), skin);
+    hand.scale.set(.85, 1.25, .5); hand.position.y = -.33; hand.castShadow = true; el.add(hand);
+    return { sh, el };
+  };
+  const mkLeg = side => {
+    const hip = new THREE.Group(); hip.position.set(side * .115, -.14, 0); hips.add(hip);
+    hip.add(vb3Limb(.085, .062, .42, skin));
+    const knee = new THREE.Group(); knee.position.y = -.42; hip.add(knee);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(.14, .17, .06), dark);  // 膝サポーター
+    pad.position.set(0, -.05, .055); knee.add(pad);
+    knee.add(vb3Limb(.058, .045, .42, white));                              // ソックス
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(.11, .075, .27), white);
+    shoe.position.set(0, -.45, .055); shoe.castShadow = true; knee.add(shoe);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(.115, .03, .275), jer);
+    sole.position.set(0, -.495, .055); knee.add(sole);
+    return { hip, knee };
+  };
+  const armL = mkArm(-1), armR = mkArm(1), legL = mkLeg(-1), legR = mkLeg(1);
+  const nameSprite = vb3TextSprite(`${p.name.split(" ")[0]} ${POS[p.pos].short}`,
+    "rgba(0,0,0,.55)", "#fff", .62);
+  nameSprite.position.y = 2.06; root.add(nameSprite);
+  root.scale.setScalar(s);
+  return { root, hips, torsoG, headG, armL, armR, legL, legR, face: 0 };
+}
+function vb3ApplyPose(m, a, action, k) {
+  const pose = a.pose;
+  const jump = pose.jump ? Math.sin(clamp(k * 1.12, 0, 1) * Math.PI) * pose.jump / 34 : 0;
+  const bob = a.moving ? Math.abs(Math.sin(a.runPhase)) * .07 : Math.sin(performance.now() / 480 + a.runPhase) * .012;
+  m.root.position.set(a.x, jump + bob, a.y);
+  /* 向き：移動方向、止まっているときはネット方向 */
+  let targetFace = a.team === "us" ? Math.PI / 2 : -Math.PI / 2;
+  if (a.moving && a.moveDx !== undefined && Math.hypot(a.moveDx, a.moveDy) > .002)
+    targetFace = Math.atan2(a.moveDx, a.moveDy);
+  let df = targetFace - m.face;
+  while (df > Math.PI) df -= Math.PI * 2;
+  while (df < -Math.PI) df += Math.PI * 2;
+  m.face += df * .22;
+  m.root.rotation.y = m.face;
+  const crouch = pose.crouch || 0;
+  m.hips.position.y = .94 - crouch * .3;
+  m.torsoG.rotation.x = (pose.lean || 0) * .75;
+  m.headG.rotation.x = -(pose.lean || 0) * .4;
+  /* 腕：2Dポーズの角度（下=0、上≈π）を肩の前挙へ */
+  const spread = action === "receive" || action === "dig" ? -.04
+    : action === "block" || action === "blockPoint" ? .14 : .2;
+  const runSwing = a.moving ? Math.sin(a.runPhase) * .55 : 0;
+  m.armL.sh.rotation.set(-Math.abs(pose.armL) * .94 + runSwing, 0, -spread);
+  m.armR.sh.rotation.set(-Math.abs(pose.armR) * .94 - runSwing, 0, spread);
+  m.armL.el.rotation.x = action === "toss" ? -.25 : -.35;
+  m.armR.el.rotation.x = action === "spike" || action === "kill" ? (k < .55 ? -.9 : -.1) : -.35;
+  /* 脚：走行サイクル＋しゃがみ */
+  const legSwing = a.moving ? Math.sin(a.runPhase) * .75 : 0;
+  const legSwing2 = a.moving ? Math.sin(a.runPhase + Math.PI) * .75 : 0;
+  const airTuck = jump > .12 ? .55 : 0;
+  m.legL.hip.rotation.x = -crouch * .85 + legSwing - airTuck;
+  m.legR.hip.rotation.x = -crouch * .85 + legSwing2 - airTuck * .5;
+  m.legL.hip.rotation.z = -(pose.legSpread || .16) * .55;
+  m.legR.hip.rotation.z = (pose.legSpread || .16) * .55;
+  m.legL.knee.rotation.x = crouch * 1.15 + (a.moving ? Math.max(0, -Math.cos(a.runPhase)) * .9 : 0) + airTuck * 1.1;
+  m.legR.knee.rotation.x = crouch * 1.15 + (a.moving ? Math.max(0, Math.cos(a.runPhase)) * .9 : 0) + airTuck * .7;
+}
+function vb3Render(actors, ball, actor, action, k, badge) {
+  const { renderer, scene, camera } = VB3;
+  for (const [pl, m] of VB3.models)
+    if (!actors.has(pl)) { scene.remove(m.root); VB3.models.delete(pl); }
+  for (const a of actors.values()) {
+    const jersey = a.team === "us" ? (a.player.id === S.liberoId ? "#2563eb" : "#f97316") : M.opp.color;
+    let m = VB3.models.get(a.player);
+    if (m && m.jersey !== jersey) { scene.remove(m.root); VB3.models.delete(a.player); m = null; }
+    if (!m) {
+      m = vb3BuildPlayer(a.player, jersey);
+      m.jersey = jersey;
+      VB3.models.set(a.player, m);
+      scene.add(m.root);
+    }
+    vb3ApplyPose(m, a, a === actor ? action : "ready", k);
+  }
+  const ballY = .18 + ball.h / 42;
+  VB3.ball.position.set(ball.x, ballY, ball.y);
+  VB3.ball.rotation.x += .18; VB3.ball.rotation.z += .11;
+  VB3.trailPts.unshift(VB3.ball.position.clone());
+  if (VB3.trailPts.length > 26) VB3.trailPts.pop();
+  const pos = VB3.trail.geometry.attributes.position;
+  for (let i = 0; i < 26; i++) {
+    const p = VB3.trailPts[Math.min(i, VB3.trailPts.length - 1)] || VB3.ball.position;
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  pos.needsUpdate = true;
+  if (badge && k > .3) {
+    if (!VB3.badgeSprite || VB3.badgeKey !== badge.name) {
+      if (VB3.badgeSprite) scene.remove(VB3.badgeSprite);
+      VB3.badgeSprite = vb3TextSprite(`${badge.icon} ${badge.name} +${badge.power}%`,
+        "rgba(124,58,237,.94)", "#fff", 1.05);
+      VB3.badgeKey = badge.name;
+      scene.add(VB3.badgeSprite);
+    }
+    const m = VB3.models.get(actor.player);
+    VB3.badgeSprite.visible = true;
+    VB3.badgeSprite.position.set(actor.x, (m ? m.root.position.y : 0) + 2.5, actor.y);
+  } else if (VB3.badgeSprite) VB3.badgeSprite.visible = false;
+  /* カメラはボール側へわずかに寄る */
+  camera.position.x += (clamp(ball.x * .16, -2.2, 2.2) - camera.position.x) * .04;
+  camera.lookAt(ball.x * .08, .5, -.4);
+  renderer.render(scene, camera);
+}
+function vb3Init(canvas, wrap) {
+  if (typeof THREE === "undefined") return null;
+  try {
+    if (!VB3 || VB3.canvas !== canvas) {
+      if (VB3) { try { VB3.renderer.dispose(); } catch (e) {} }
+      VB3 = vb3BuildScene(canvas);
+    }
+    const w = Math.max(50, wrap.clientWidth), h = Math.max(50, wrap.clientHeight);
+    VB3.renderer.setSize(w, h, false);
+    VB3.camera.aspect = w / h;
+    VB3.camera.updateProjectionMatrix();
+    VB3.trailPts = [];
+    return VB3;
+  } catch (e) { VB3 = null; return null; }
+}
+
 async function animateRally(touches, usCourt, oppCourt) {
   const canvas = $("#courtCanvas");
   if (!canvas) return;
   const wrap = $("#courtWrap");
-  canvas.width = wrap.clientWidth * devicePixelRatio;
-  canvas.height = wrap.clientHeight * devicePixelRatio;
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
+  const vb3 = vb3Init(canvas, wrap);   // 3Dが使えれば3D、ダメなら従来の2D
+  let ctx = null, W = 0, H = 0;
+  if (!vb3) {
+    canvas.width = wrap.clientWidth * devicePixelRatio;
+    canvas.height = wrap.clientHeight * devicePixelRatio;
+    ctx = canvas.getContext("2d");
+    W = canvas.width; H = canvas.height;
+  }
   const actors = new Map();
   const setup = (court, team) => court.forEach(c => {
     const [bx, by] = BASE_POS[c.rotPos];
@@ -1310,6 +1624,7 @@ async function animateRally(touches, usCourt, oppCourt) {
           const nx = st.x + (a.tx - st.x) * ease, ny = st.y + (a.ty - st.y) * ease;
           const moved = Math.hypot(nx - a.x, ny - a.y);
           a.runPhase += moved * 2.4;
+          a.moveDx = nx - a.x; a.moveDy = ny - a.y;
           a.x = nx; a.y = ny;
           a.moving = moved > .004;
         }
@@ -1320,6 +1635,12 @@ async function animateRally(touches, usCourt, oppCourt) {
           ball.h = Math.sin(k * Math.PI) * ballH + (t.action === "toss" ? 40 : 18);
         } else ball.h = Math.max(0, ball.h - 3);
         /* 描画 */
+        if (vb3) {
+          vb3Render(actors, ball, actor, t.action, k, badge);
+          if (k < 1 && !M.skipRally) requestAnimationFrame(frame);
+          else resolve();
+          return;
+        }
         drawCourt(ctx, W, H);
         const sorted = [...actors.values()].sort((a, b) => a.y - b.y);
         for (const a of sorted) {
