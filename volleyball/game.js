@@ -1,6 +1,6 @@
 "use strict";
-/* 栄冠バレー v5 — 横画面・全画面対応の高校バレーボール育成ゲーム */
-const VERSION = "v5";
+/* 栄冠バレー v6 — 横画面・全画面対応の高校バレーボール育成ゲーム */
+const VERSION = "v6";
 const SAVE_KEY = "volleyball-eikan.v1";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -1222,18 +1222,157 @@ function drawCourt(ctx, W, H) {
   ctx.fillStyle = "#334155";
   [nA, nB].forEach(n => ctx.fillRect(n.px - 3, n.py - H * .34 * n.scale, 6, H * .34 * n.scale));
 }
-function poseFor(action, phase) {
-  switch (action) {
-    case "serve": return { crouch: .1, jump: phase > .4 ? 14 : 0, armL: .6, armR: phase > .4 ? 2.9 : -1.2, lean: .3 };
-    case "receive": case "dig": return { crouch: .85, armL: 1.15, armR: -1.15, lean: .55, legSpread: .3 };
-    case "toss": return { crouch: .3, armL: 2.75, armR: -2.75, lean: -.15 };
-    case "spike": case "kill": case "twoAttack":
-      return { crouch: phase < .3 ? .7 : .05, jump: phase < .3 ? 0 : 26,
-               armL: .9, armR: phase < .55 ? -2.9 : -1.4, lean: .45 };
-    case "block": case "blockPoint":
-      return { crouch: phase < .3 ? .6 : .05, jump: phase < .3 ? 0 : 24, armL: 2.95, armR: -2.95 };
-    default: return { crouch: .35, armL: .55, armR: -.55, legSpread: .24 };
+/* ポーズはボール接触を境に prep（接触へ向かう u=0..1、u=1 が接触）と
+   follow（接触後 u=0..1）に分ける。跳躍は接触で頂点、着地で沈み込む。
+   腕角度: 0=下、π/2=前、π=上（左は正、右は負） */
+function kf(u, pts) {
+  if (u <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (u <= pts[i][0]) {
+      const [u0, v0] = pts[i - 1], [u1, v1] = pts[i];
+      let t = (u - u0) / Math.max(1e-6, u1 - u0);
+      t = t * t * (3 - 2 * t);
+      return v0 + (v1 - v0) * t;
+    }
   }
+  return pts[pts.length - 1][1];
+}
+const jumpRise = (u, start, peak) => u <= start ? 0 : peak * (1 - Math.pow(1 - (u - start) / (1 - start), 2));
+const jumpFall = (u, land, peak) => u >= land ? 0 : peak * (1 - Math.pow(u / land, 2));
+function poseFor(action, u, stage) {
+  const P = { crouch: .34, jumpH: 0, armL: .55, armR: -.55, elbowL: -.3, elbowR: -.3,
+              lean: .2, legSpread: .24, spread: .18, twist: 0, headUp: 0, legTuck: 0 };
+  const pre = stage !== "follow";
+  switch (action) {
+    case "serve":
+      if (pre) { /* ボール保持→トス→助走→踏み切り→打点で頂点 */
+        P.crouch = kf(u, [[0, .08], [.32, .08], [.55, .28], [.78, .74], [.88, .1], [1, 0]]);
+        P.jumpH = jumpRise(u, .82, .62);
+        P.armL = kf(u, [[0, .95], [.32, .95], [.45, 2.55], [.6, 2.65], [.82, 1.3], [1, .75]]);
+        P.armR = kf(u, [[0, -.95], [.35, -.7], [.6, -1.95], [.82, -2.75], [.93, -2.96], [1, -3.08]]);
+        P.elbowR = kf(u, [[0, -.4], [.6, -.9], [.85, -1.18], [.95, -.5], [1, -.05]]);
+        P.lean = kf(u, [[0, .05], [.78, .32], [1, -.14]]);
+        P.twist = kf(u, [[0, 0], [.7, .38], [1, 0]]);
+        P.headUp = kf(u, [[0, 0], [.45, .7], [1, .55]]);
+        P.legSpread = kf(u, [[0, .14], [.78, .3], [1, .18]]);
+      } else { /* フォロースルー→着地で沈む→構えへ */
+        P.jumpH = jumpFall(u, .34, .62);
+        P.crouch = kf(u, [[0, 0], [.34, .08], [.48, .58], [.7, .34], [1, .34]]);
+        P.armR = kf(u, [[0, -3.08], [.2, -1.7], [.45, -.75], [1, -.55]]);
+        P.armL = kf(u, [[0, .75], [.4, .6], [1, .55]]);
+        P.lean = kf(u, [[0, -.14], [.3, .48], [1, .2]]);
+        P.twist = kf(u, [[0, 0], [.35, -.32], [1, 0]]);
+      }
+      break;
+    case "spike": case "kill":
+      if (pre) { /* 助走→最後の2歩で加速→踏み切り→頂点で打つ */
+        P.crouch = kf(u, [[0, .26], [.55, .3], [.8, .8], [.9, .08], [1, 0]]);
+        P.jumpH = jumpRise(u, .8, .78);
+        P.armL = kf(u, [[0, .45], [.55, 1.5], [.82, 2.55], [1, 1.15]]);
+        P.armR = kf(u, [[0, -.45], [.45, -.95], [.7, -2.25], [.86, -2.82], [.94, -2.96], [1, -3.1]]);
+        P.elbowR = kf(u, [[0, -.3], [.7, -.85], [.88, -1.22], [.96, -.45], [1, -.05]]);
+        P.lean = kf(u, [[0, .22], [.8, .38], [1, -.18]]);
+        P.twist = kf(u, [[0, 0], [.75, .42], [1, 0]]);
+        P.headUp = kf(u, [[0, .25], [1, .6]]);
+        P.legSpread = kf(u, [[0, .2], [.8, .32], [1, .2]]);
+        P.legTuck = kf(u, [[0, 0], [.85, 0], [1, .55]]);
+      } else {
+        P.jumpH = jumpFall(u, .36, .78);
+        P.crouch = kf(u, [[0, 0], [.36, .1], [.52, .62], [.75, .36], [1, .34]]);
+        P.armR = kf(u, [[0, -3.1], [.18, -1.65], [.45, -.7], [1, -.55]]);
+        P.armL = kf(u, [[0, 1.15], [.45, .65], [1, .55]]);
+        P.lean = kf(u, [[0, -.18], [.32, .52], [1, .2]]);
+        P.twist = kf(u, [[0, 0], [.35, -.36], [1, 0]]);
+        P.legTuck = kf(u, [[0, .55], [.36, 0], [1, 0]]);
+      }
+      break;
+    case "block": case "blockPoint":
+      if (pre) { /* 横移動→沈む→接触で頂点、腕はネット上へ */
+        P.crouch = kf(u, [[0, .32], [.68, .38], [.84, .82], [.93, .06], [1, 0]]);
+        P.jumpH = jumpRise(u, .84, .68);
+        P.armL = kf(u, [[0, .6], [.68, .95], [.88, 2.3], [1, 3.02]]);
+        P.armR = -P.armL;
+        P.elbowL = P.elbowR = kf(u, [[0, -.3], [.85, -.55], [1, -.08]]);
+        P.spread = .1;
+        P.lean = kf(u, [[0, .2], [.84, .3], [1, -.06]]);
+        P.headUp = .45;
+      } else { /* ネットへ押し込む→着地 */
+        P.jumpH = jumpFall(u, .34, .68);
+        P.crouch = kf(u, [[0, 0], [.34, .1], [.5, .6], [1, .34]]);
+        P.armL = kf(u, [[0, 3.02], [.3, 2.2], [.6, .9], [1, .55]]);
+        P.armR = -P.armL;
+        P.lean = kf(u, [[0, -.06], [.3, .3], [1, .2]]);
+        P.spread = .12;
+      }
+      break;
+    case "receive": case "dig": {
+      const deep = action === "dig" ? 1 : .82;
+      if (pre) { /* 早めに構え、落下に合わせて沈み、接触で伸びる */
+        P.crouch = kf(u, [[0, .36], [.55, .58 * deep], [.88, .92 * deep], [1, .74 * deep]]);
+        P.armL = kf(u, [[0, .55], [.45, 1.02], [1, 1.1]]);
+        P.armR = -P.armL;
+        P.elbowL = P.elbowR = -.07;
+        P.spread = .02;
+        P.lean = kf(u, [[0, .25], [1, .62 * deep]]);
+        P.legSpread = .32;
+        P.headUp = .2;
+      } else { /* 面を保って送り出し、起き上がる */
+        P.crouch = kf(u, [[0, .74 * deep], [.3, .52 * deep], [1, .34]]);
+        P.armL = kf(u, [[0, 1.1], [.35, 1.18], [.7, .8], [1, .55]]);
+        P.armR = -P.armL;
+        P.elbowL = P.elbowR = -.1;
+        P.spread = .04;
+        P.lean = kf(u, [[0, .62 * deep], [1, .2]]);
+        P.legSpread = .3;
+      }
+      break;
+    }
+    case "toss":
+      if (pre) { /* ボールの下へ入り、手を額の上へ、接触で伸び上がる */
+        P.crouch = kf(u, [[0, .3], [.75, .48], [.92, .4], [1, .14]]);
+        P.jumpH = jumpRise(u, .9, .1);
+        P.armL = kf(u, [[0, .6], [.5, 2.15], [.82, 2.72], [1, 2.94]]);
+        P.armR = -P.armL;
+        P.elbowL = P.elbowR = kf(u, [[0, -.3], [.8, -.58], [1, -.12]]);
+        P.spread = .22;
+        P.lean = kf(u, [[0, .18], [1, -.1]]);
+        P.headUp = kf(u, [[0, .15], [1, .65]]);
+      } else { /* 目標へ手を伸ばし切ってから下ろす */
+        P.jumpH = jumpFall(u, .22, .1);
+        P.crouch = kf(u, [[0, .14], [.4, .3], [1, .34]]);
+        P.armL = kf(u, [[0, 2.94], [.35, 2.7], [.75, 1.1], [1, .55]]);
+        P.armR = -P.armL;
+        P.elbowL = P.elbowR = -.15;
+        P.spread = .2;
+        P.lean = kf(u, [[0, -.1], [1, .2]]);
+      }
+      break;
+    case "twoAttack":
+      if (pre) {
+        P.crouch = kf(u, [[0, .3], [.78, .52], [.9, .1], [1, 0]]);
+        P.jumpH = jumpRise(u, .82, .34);
+        P.armL = kf(u, [[0, .6], [.6, 2.3], [1, 1.6]]);
+        P.armR = kf(u, [[0, -.6], [.6, -2.45], [.9, -2.92], [1, -2.6]]);
+        P.elbowR = kf(u, [[0, -.3], [.85, -.7], [1, -.2]]);
+        P.lean = kf(u, [[0, .18], [1, .12]]);
+        P.headUp = .5;
+      } else {
+        P.jumpH = jumpFall(u, .3, .34);
+        P.crouch = kf(u, [[0, 0], [.3, .12], [.48, .55], [1, .34]]);
+        P.armR = kf(u, [[0, -2.6], [.4, -1.1], [1, -.55]]);
+        P.armL = kf(u, [[0, 1.6], [1, .55]]);
+        P.lean = kf(u, [[0, .12], [.35, .42], [1, .2]]);
+      }
+      break;
+    case "celebrate":
+      P.armL = 2.95; P.armR = -2.95; P.crouch = .12; P.lean = -.08; P.spread = .3;
+      P.jumpH = Math.abs(Math.sin(u * Math.PI * 2)) * .22;
+      break;
+    default: /* ready */
+      P.crouch = .38; P.armL = .58; P.armR = -.58; P.lean = .24; P.legSpread = .26;
+  }
+  P.jump = P.jumpH * 34; /* 2Dフォールバック用 */
+  return P;
 }
 const ACTION_LABEL = {
   serve: "サーブ！", ace: "サービスエース！🎯", serveError: "サーブミス…",
@@ -1456,40 +1595,43 @@ function vb3BuildPlayer(p, jersey) {
 }
 function vb3ApplyPose(m, a, action, k) {
   const pose = a.pose;
-  const jump = pose.jump ? Math.sin(clamp(k * 1.12, 0, 1) * Math.PI) * pose.jump / 34 : 0;
-  const bob = a.moving ? Math.abs(Math.sin(a.runPhase)) * .07 : Math.sin(performance.now() / 480 + a.runPhase) * .012;
+  const jump = pose.jumpH || 0;
+  const grounded = jump < .02;
+  const bob = a.moving && grounded ? Math.abs(Math.sin(a.runPhase)) * .06
+    : grounded ? Math.sin(performance.now() / 480 + a.runPhase) * .01 : 0;
   m.root.position.set(a.x, jump + bob, a.y);
-  /* 向き：移動方向、止まっているときはネット方向 */
+  /* 向き：指定があればそれ、移動中は移動方向、止まっているときはネット方向 */
   let targetFace = a.team === "us" ? Math.PI / 2 : -Math.PI / 2;
-  if (a.moving && a.moveDx !== undefined && Math.hypot(a.moveDx, a.moveDy) > .002)
+  if (a.faceTarget !== undefined && a.faceTarget !== null) targetFace = a.faceTarget;
+  else if (a.moving && a.moveDx !== undefined && Math.hypot(a.moveDx, a.moveDy) > .002)
     targetFace = Math.atan2(a.moveDx, a.moveDy);
   let df = targetFace - m.face;
   while (df > Math.PI) df -= Math.PI * 2;
   while (df < -Math.PI) df += Math.PI * 2;
-  m.face += df * .22;
+  m.face += df * .3;
   m.root.rotation.y = m.face;
   const crouch = pose.crouch || 0;
   m.hips.position.y = .94 - crouch * .3;
   m.torsoG.rotation.x = (pose.lean || 0) * .75;
-  m.headG.rotation.x = -(pose.lean || 0) * .4;
-  /* 腕：2Dポーズの角度（下=0、上≈π）を肩の前挙へ */
-  const spread = action === "receive" || action === "dig" ? -.04
-    : action === "block" || action === "blockPoint" ? .14 : .2;
-  const runSwing = a.moving ? Math.sin(a.runPhase) * .55 : 0;
+  m.torsoG.rotation.y = pose.twist || 0;
+  m.headG.rotation.x = -(pose.lean || 0) * .35 - (pose.headUp || 0) * .45;
+  /* 腕：ポーズ角度（下=0、前=π/2、上≈π）を肩の前挙へ。走行中は振りを混ぜる */
+  const spread = pose.spread !== undefined ? pose.spread : .18;
+  const runSwing = a.moving && grounded ? Math.sin(a.runPhase) * .5 * (a.armSwing === undefined ? 1 : a.armSwing) : 0;
   m.armL.sh.rotation.set(-Math.abs(pose.armL) * .94 + runSwing, 0, -spread);
   m.armR.sh.rotation.set(-Math.abs(pose.armR) * .94 - runSwing, 0, spread);
-  m.armL.el.rotation.x = action === "toss" ? -.25 : -.35;
-  m.armR.el.rotation.x = action === "spike" || action === "kill" ? (k < .55 ? -.9 : -.1) : -.35;
-  /* 脚：走行サイクル＋しゃがみ */
-  const legSwing = a.moving ? Math.sin(a.runPhase) * .75 : 0;
-  const legSwing2 = a.moving ? Math.sin(a.runPhase + Math.PI) * .75 : 0;
-  const airTuck = jump > .12 ? .55 : 0;
-  m.legL.hip.rotation.x = -crouch * .85 + legSwing - airTuck;
-  m.legR.hip.rotation.x = -crouch * .85 + legSwing2 - airTuck * .5;
+  m.armL.el.rotation.x = pose.elbowL !== undefined ? pose.elbowL : -.3;
+  m.armR.el.rotation.x = pose.elbowR !== undefined ? pose.elbowR : -.3;
+  /* 脚：走行サイクル＋しゃがみ＋空中での引き上げ */
+  const legSwing = a.moving && grounded ? Math.sin(a.runPhase) * .75 : 0;
+  const legSwing2 = a.moving && grounded ? Math.sin(a.runPhase + Math.PI) * .75 : 0;
+  const airTuck = pose.legTuck || (jump > .12 ? .45 : 0);
+  m.legL.hip.rotation.x = -crouch * .85 + legSwing - airTuck * .7;
+  m.legR.hip.rotation.x = -crouch * .85 + legSwing2 - airTuck * .35;
   m.legL.hip.rotation.z = -(pose.legSpread || .16) * .55;
   m.legR.hip.rotation.z = (pose.legSpread || .16) * .55;
-  m.legL.knee.rotation.x = crouch * 1.15 + (a.moving ? Math.max(0, -Math.cos(a.runPhase)) * .9 : 0) + airTuck * 1.1;
-  m.legR.knee.rotation.x = crouch * 1.15 + (a.moving ? Math.max(0, Math.cos(a.runPhase)) * .9 : 0) + airTuck * .7;
+  m.legL.knee.rotation.x = crouch * 1.15 + (a.moving && grounded ? Math.max(0, -Math.cos(a.runPhase)) * .9 : 0) + airTuck * 1.15;
+  m.legR.knee.rotation.x = crouch * 1.15 + (a.moving && grounded ? Math.max(0, Math.cos(a.runPhase)) * .9 : 0) + airTuck * .75;
 }
 function vb3Render(actors, ball, actor, action, k, badge) {
   const { renderer, scene, camera } = VB3;
@@ -1507,7 +1649,7 @@ function vb3Render(actors, ball, actor, action, k, badge) {
     }
     vb3ApplyPose(m, a, a === actor ? action : "ready", k);
   }
-  const ballY = .18 + ball.h / 42;
+  const ballY = .17 + ball.h; /* ball.h はメートル */
   VB3.ball.position.set(ball.x, ballY, ball.y);
   VB3.ball.rotation.x += .18; VB3.ball.rotation.z += .11;
   VB3.trailPts.unshift(VB3.ball.position.clone());
@@ -1518,7 +1660,7 @@ function vb3Render(actors, ball, actor, action, k, badge) {
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   pos.needsUpdate = true;
-  if (badge && k > .3) {
+  if (badge && k > .05 && k < .75) {
     if (!VB3.badgeSprite || VB3.badgeKey !== badge.name) {
       if (VB3.badgeSprite) scene.remove(VB3.badgeSprite);
       VB3.badgeSprite = vb3TextSprite(`${badge.icon} ${badge.name} +${badge.power}%`,
@@ -1551,7 +1693,100 @@ function vb3Init(canvas, wrap) {
   } catch (e) { VB3 = null; return null; }
 }
 
-async function animateRally(touches, usCourt, oppCourt) {
+/* ===== ラリー振り付け：接触点を先に決め、ボール到着から逆算して動く =====
+   座標はメートル。ball.h はボールの高さ（ネット上端 2.45m）。
+   各接触は「ボールが手に当たる点」で、飛行は接触→接触、選手は到着時刻に
+   合わせて構え・助走・跳躍し、接触で頂点／面が合う。 */
+const OUTCOME_ACTIONS = ["ace", "serveError", "kill", "blockPoint", "spikeError"];
+function planRally(touches, actorOf) {
+  const contacts = [];
+  let outcome = null, prev = null;
+  for (const t of touches) {
+    if (OUTCOME_ACTIONS.includes(t.action)) { outcome = t; continue; }
+    const s = t.team === "us" ? -1 : 1;      // 自コート側の符号（us=左）
+    const a = actorOf(t.player);
+    const baseY = a ? BASE_POS[a.rotPos][1] : 0;
+    let c = null;
+    switch (t.action) {
+      case "serve": {
+        const y = clamp(baseY + rnd(-.6, .6), -3.6, 3.6);
+        c = { pos: { x: s * 9.75, y }, ball: { x: s * 9.42, y, h: 2.85 } };
+        break;
+      }
+      case "receive": {
+        const y = rnd(-3.1, 3.1), ax = s * rnd(6.1, 7.4);
+        c = { pos: { x: ax, y }, ball: { x: ax - s * .38, y, h: .88 } };
+        break;
+      }
+      case "dig": {
+        const nearNet = prev && prev.t.action === "block";
+        const y = clamp((prev ? prev.ball.y : 0) + rnd(-1.6, 1.6), -4.1, 4.1);
+        const ax = s * (nearNet ? rnd(2.7, 4.3) : rnd(5.7, 7.8));
+        c = { pos: { x: ax, y }, ball: { x: ax - s * .36, y, h: .68 } };
+        break;
+      }
+      case "toss": {
+        const y = clamp((prev ? prev.ball.y : 0) + rnd(-.7, .7), -3.4, 3.4);
+        c = { pos: { x: s * 2.35, y }, ball: { x: s * 2.18, y, h: 2.18 } };
+        break;
+      }
+      case "twoAttack": {
+        const y = clamp(prev ? prev.ball.y : 0, -3.4, 3.4);
+        c = { pos: { x: s * 1.55, y }, ball: { x: s * 1.28, y, h: 2.52 } };
+        break;
+      }
+      case "spike": {
+        const y = clamp(baseY + rnd(-1.15, 1.15), -4.15, 4.15);
+        c = { pos: { x: s * .8, y }, ball: { x: s * .48, y, h: 2.98 } };
+        break;
+      }
+      case "block": {
+        const y = clamp(prev ? prev.ball.y : baseY, -4.2, 4.2);
+        c = { pos: { x: s * .62, y }, ball: { x: s * .06, y, h: 2.94 } };
+        break;
+      }
+      default:
+        c = { pos: { x: s * 4, y: baseY }, ball: { x: s * 3.6, y: baseY, h: 1.6 } };
+    }
+    c.t = t; c.sign = s;
+    contacts.push(c);
+    prev = c;
+  }
+  /* 最後の接触からボールが落ちる先 */
+  const last = contacts[contacts.length - 1];
+  const s = last.sign, ly = last.ball.y;
+  let final;
+  if (outcome && outcome.action === "ace")
+    final = { x: -s * rnd(6.2, 8.4), y: clamp(ly + rnd(-1.4, 1.4), -4.3, 4.3), dur: 600, apex: 3.4 };
+  else if (outcome && outcome.action === "serveError")
+    final = { x: s * .5, y: ly, dur: 560, apex: 2.94, net: true };
+  else if (outcome && outcome.action === "blockPoint")
+    final = { x: -s * rnd(1.3, 2.7), y: clamp(ly + rnd(-.9, .9), -4.3, 4.3), dur: 430, apex: 3.0 };
+  else if (outcome && outcome.action === "spikeError")
+    final = { x: -s * rnd(9.7, 11.2), y: clamp(ly + rnd(-2.6, 2.6), -5.6, 5.6), dur: 540, apex: 3.05 };
+  else /* kill / twoAttack / その他は相手コートへ落ちる */
+    final = { x: -s * rnd(4.6, 8.3), y: clamp(ly + rnd(-2.1, 2.1), -4.3, 4.3),
+              dur: last.t.action === "twoAttack" ? 560 : 380, apex: 3.02 };
+  final.h = .16;
+  return { contacts, outcome, final };
+}
+/* 接触→接触の飛行時間と頂点。速い球は直線的に、パス・トスは高く上げる */
+function flightSpec(fromAction, toAction) {
+  const key = fromAction + ">" + toAction;
+  const table = {
+    "serve>receive": [600, 3.42],
+    "receive>toss": [800, 3.85], "dig>toss": [780, 3.7],
+    "receive>twoAttack": [760, 3.7], "dig>twoAttack": [740, 3.6],
+    "toss>spike": [850, 3.5],
+    "spike>block": [240, 3.04], "twoAttack>block": [320, 2.98],
+    "block>dig": [730, 3.68],
+    "spike>dig": [440, 3.12],
+  };
+  const [dur, apex] = table[key] || [660, 3.45];
+  return { dur, apex };
+}
+
+async function animateRally(touches, usCourt, oppCourt, winner) {
   const canvas = $("#courtCanvas");
   if (!canvas) return;
   const wrap = $("#courtWrap");
@@ -1568,135 +1803,290 @@ async function animateRally(touches, usCourt, oppCourt) {
     const [bx, by] = BASE_POS[c.rotPos];
     actors.set(c.player, {
       player: c.player, team, rotPos: c.rotPos,
-      x: team === "us" ? bx : -bx, y: by, tx: team === "us" ? bx : -bx, ty: by,
+      x: team === "us" ? bx : -bx, y: by,
       pose: poseFor("ready", 0), runPhase: rnd(0, 6),
+      moving: false, moveDx: 0, moveDy: 0, faceTarget: null, armSwing: 1,
     });
   });
   setup(usCourt, "us"); setup(oppCourt, "opp");
   const speedMul = S.speed === "slow" ? 1.7 : S.speed === "fast" ? .45 : 1;
-  let ball = { x: 0, y: 0, h: 0 };
   const caption = $("#caption");
-  for (const t of touches) {
-    if (M.skipRally) break;
-    const actor = actors.get(t.player);
-    if (!actor) continue;
-    const sign = t.team === "us" ? -1 : 1;
-    /* 触る選手の移動先とボール軌跡 */
-    let target = { x: actor.tx, y: actor.ty }, ballTo = null, ballH = 60, dur = 750;
-    if (t.action === "serve") { target = { x: sign * 10.4, y: actor.ty }; ballTo = { x: -sign * 6.5, y: rnd(-3, 3) }; ballH = 130; dur = 950; }
-    else if (t.action === "receive" || t.action === "dig") { target = { x: sign * rnd(5.5, 7.5), y: clamp(ball.y + rnd(-1, 1), -4, 4) }; ballTo = { x: sign * 2.4, y: rnd(-1, 1) }; ballH = 95; }
-    else if (t.action === "toss") { target = { x: sign * 2.4, y: ball.y }; ballTo = { x: sign * 1.6, y: clamp(ball.y + rnd(-2.6, 2.6), -4.2, 4.2) }; ballH = 110; dur = 700; }
-    else if (t.action === "spike" || t.action === "kill" || t.action === "twoAttack" || t.action === "spikeError") {
-      target = { x: sign * 1.7, y: ball.y }; ballTo = { x: -sign * rnd(5, 8.6), y: clamp(ball.y + rnd(-2.4, 2.4), -4.6, 4.6) }; ballH = 55; dur = 620;
+  const plan = planRally(touches, p => actors.get(p));
+  const contacts = plan.contacts;
+  if (!contacts.length) return;
+  const serverC = contacts[0];
+  const server = actors.get(serverC.t.player);
+  server.x = serverC.sign * 11.5; server.y = serverC.pos.y;
+  let ball = { x: server.x - serverC.sign * .38, y: serverC.pos.y, h: 1.15 };
+  let badge = null, badgeActor = null;
+
+  const setPos = (a, nx, ny) => {
+    const moved = Math.hypot(nx - a.x, ny - a.y);
+    a.runPhase += moved * 2.3;
+    a.moveDx = nx - a.x; a.moveDy = ny - a.y;
+    a.moving = moved > .004 && (a.pose.jumpH || 0) < .03;
+    a.x = nx; a.y = ny;
+  };
+  /* 到着時刻 arriveU から逆算して動き出す（早すぎて待つ／遅れるをなくす） */
+  const moveTo = (a, from, to, u, arriveU, segMs) => {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const travelU = clamp(dist / 4.6 / (segMs / 1000), .12, .95);
+    const startU = Math.max(0, arriveU - travelU);
+    let t = clamp((u - startU) / Math.max(.01, arriveU - startU), 0, 1);
+    t = t * t * (3 - 2 * t);
+    setPos(a, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+    a.armSwing = 1;
+  };
+  const pathTo = (a, pts, u) => { /* [[u,x,y],...] 助走用 */
+    let x = pts[pts.length - 1][1], y = pts[pts.length - 1][2];
+    for (let i = 1; i < pts.length; i++) {
+      if (u <= pts[i][0]) {
+        const [u0, x0, y0] = pts[i - 1], [u1, x1, y1] = pts[i];
+        let t = clamp((u - u0) / Math.max(1e-6, u1 - u0), 0, 1);
+        t = t * t * (3 - 2 * t);
+        x = x0 + (x1 - x0) * t; y = y0 + (y1 - y0) * t;
+        break;
+      }
     }
-    else if (t.action === "block" || t.action === "blockPoint") { target = { x: -sign * 1.1, y: ball.y }; ballTo = { x: -sign * rnd(3, 6), y: ball.y + rnd(-1.5, 1.5) }; ballH = 70; dur = 620; }
-    else if (t.action === "ace" || t.action === "serveError") { dur = 650; }
-    /* 全員の基本位置へ戻りつつ、ボール側へ寄る */
+    setPos(a, x, y);
+    a.armSwing = .55;
+  };
+  const faceBall = a => { a.faceTarget = Math.atan2(ball.x - a.x, ball.y - a.y); };
+  const faceNet = a => { a.faceTarget = a.team === "us" ? Math.PI / 2 : -Math.PI / 2; };
+
+  const draw = (actor, action, k) => {
+    if (vb3) { vb3Render(actors, ball, badgeActor || actor, action, k, badge); return; }
+    drawCourt(ctx, W, H);
+    const sorted = [...actors.values()].sort((a, b) => a.y - b.y);
+    for (const a of sorted) {
+      const pr = project(a.x, a.y, W, H);
+      const ph = H * .30 * pr.scale;
+      ctx.fillStyle = "rgba(0,0,0,.30)";
+      ctx.beginPath(); ctx.ellipse(pr.px, pr.py + 3, ph * .20, ph * .045, 0, 0, 7); ctx.fill();
+      const pose = Object.assign({}, a.pose, { run: a.moving ? a.runPhase : 0 });
+      drawFigure(ctx, pr.px, pr.py, ph, a.player.look,
+        a.team === "us" ? (a.player.id === S.liberoId ? "#2563eb" : "#f97316") : M.opp.color,
+        a.player.number, pose);
+      ctx.fillStyle = "rgba(0,0,0,.55)";
+      const label = `${a.player.name.split(" ")[0]} ${POS[a.player.pos].short}`;
+      ctx.font = `700 ${Math.max(10, H * .021 * pr.scale)}px sans-serif`;
+      const tw = ctx.measureText(label).width + 10;
+      ctx.beginPath(); ctx.roundRect(pr.px - tw / 2, pr.py + 5, tw, H * .032, 6); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      ctx.fillText(label, pr.px, pr.py + 5 + H * .024);
+      if (badge && a === badgeActor && k > .05 && k < .75) {
+        ctx.fillStyle = "rgba(124,58,237,.92)";
+        const bt = `${badge.icon} ${badge.name} +${badge.power}%`;
+        ctx.font = `800 ${Math.max(12, H * .028)}px sans-serif`;
+        const bw = ctx.measureText(bt).width + 18;
+        ctx.beginPath(); ctx.roundRect(pr.px - bw / 2, pr.py - ph - H * .075, bw, H * .045, 9); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillText(bt, pr.px, pr.py - ph - H * .043);
+      }
+    }
+    const bp = project(ball.x, ball.y, W, H);
+    ctx.fillStyle = "rgba(0,0,0,.3)";
+    ctx.beginPath(); ctx.ellipse(bp.px, bp.py + 3, 9 * bp.scale, 3 * bp.scale, 0, 0, 7); ctx.fill();
+    const byPx = bp.py - ball.h * 42 * bp.scale * (H / 620);
+    const br = 11 * bp.scale * (H / 620) + 4;
+    const bg = ctx.createRadialGradient(bp.px - br * .4, byPx - br * .4, br * .2, bp.px, byPx, br);
+    bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(bp.px, byPx, br, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bp.px, byPx, br * .72, .4, 2.4); ctx.stroke();
+    ctx.strokeStyle = "#f97316";
+    ctx.beginPath(); ctx.arc(bp.px, byPx, br * .72, 3.4, 5.4); ctx.stroke();
+  };
+
+  const runSegment = (durMs, frameFn) => new Promise(resolve => {
+    const total = durMs * speedMul, t0 = performance.now();
+    const frame = now => {
+      const u = clamp((now - t0) / total, 0, 1);
+      frameFn(u);
+      if (u < 1 && !M.skipRally) requestAnimationFrame(frame);
+      else { frameFn(1); resolve(); }
+    };
+    requestAnimationFrame(frame);
+  });
+
+  /* 他の選手の移動先：基本位置＋局面ごとの役割 */
+  const roleTargets = (segIdx) => {
+    const targets = new Map();
+    const cur = contacts[segIdx], next = contacts[segIdx + 1];
     for (const a of actors.values()) {
       const [bx, by] = BASE_POS[a.rotPos];
-      const s2 = a.team === "us" ? -1 : 1;
-      a.tx = (a.team === "us" ? bx : -bx) + s2 * -.4;
-      a.ty = by + clamp((ball.y - by) * .18, -.9, .9);
-      a.pose = poseFor("ready", 0);
+      const s = a.team === "us" ? -1 : 1;
+      targets.set(a, { x: s * Math.abs(bx), y: by + clamp(((next ? next.ball.y : cur.ball.y) - by) * .16, -.8, .8), arrive: .84 });
     }
-    actor.tx = target.x; actor.ty = target.y;
-    const from = { ...ball };
-    const starts = new Map([...actors.values()].map(a => [a, { x: a.x, y: a.y }]));
-    if (caption) caption.textContent =
-      `${t.team === "us" ? "🏐" : "⚔️"} ${t.player.name}（総合${rankOf(overall(t.player))}${overall(t.player)}） ${ACTION_LABEL[t.action] || ""}`;
-    const phase = t.action === "serve" || t.action === "ace" ? "serve"
-      : t.action.startsWith("block") ? "block"
-      : t.action === "receive" || t.action === "dig" ? "receive"
-      : t.action === "toss" || t.action === "twoAttack" ? "toss" : "spike";
-    const fired = t.team === "us" ? skillBonus(t.player, phase).fired : [];
-    const badge = fired.length && Math.random() < .75 ? fired[0] : null;
-    if (t.action === "serve") SFX.serve();
-    else if (t.action === "toss") SFX.toss();
-    else if (t.action === "spike" || t.action === "kill") SFX.spike();
-    else SFX.hit();
-    const t0 = performance.now(), total = dur * speedMul;
-    await new Promise(resolve => {
-      const frame = now => {
-        const k = clamp((now - t0) / total, 0, 1);
-        const ease = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // 加速→減速
+    if (segIdx < 0) { /* サーブ前：レシーブ隊形 */
+      const recvTeam = serverC.t.team === "us" ? "opp" : "us";
+      const rs = recvTeam === "us" ? -1 : 1;
+      let backIdx = 0;
+      for (const a of actors.values()) {
+        if (a.team !== recvTeam) continue;
+        if (BACK.includes(a.rotPos)) targets.set(a, { x: rs * 6.9, y: [-3.1, 0, 3.1][backIdx++ % 3], arrive: .8 });
+        else targets.set(a, { x: rs * 2.6, y: BASE_POS[a.rotPos][1] * .8, arrive: .8 });
+      }
+      return targets;
+    }
+    if (next && next.t.action === "toss") {
+      const after = contacts[segIdx + 2];
+      if (after && after.t.action === "spike") {
+        const atk = actors.get(after.t.player);
+        const off = after.ball.y > 0 ? -.95 : .95;
+        targets.set(atk, { x: after.sign * 3.9, y: after.ball.y + off, arrive: .92 }); // 助走開始位置へ
+        let fi = 0;
         for (const a of actors.values()) {
-          const st = starts.get(a);
-          const nx = st.x + (a.tx - st.x) * ease, ny = st.y + (a.ty - st.y) * ease;
-          const moved = Math.hypot(nx - a.x, ny - a.y);
-          a.runPhase += moved * 2.4;
-          a.moveDx = nx - a.x; a.moveDy = ny - a.y;
-          a.x = nx; a.y = ny;
-          a.moving = moved > .004;
+          if (a.team === after.t.team || !FRONT.includes(a.rotPos)) continue;
+          targets.set(a, { x: -after.sign * .95, y: clamp(after.ball.y + [-1.35, 0, 1.35][fi++ % 3], -4.2, 4.2), arrive: .88 });
         }
-        actor.pose = poseFor(t.action, k);
-        if (ballTo) {
-          ball.x = from.x + (ballTo.x - from.x) * ease;
-          ball.y = from.y + (ballTo.y - from.y) * ease;
-          ball.h = Math.sin(k * Math.PI) * ballH + (t.action === "toss" ? 40 : 18);
-        } else ball.h = Math.max(0, ball.h - 3);
-        /* 描画 */
-        if (vb3) {
-          vb3Render(actors, ball, actor, t.action, k, badge);
-          if (k < 1 && !M.skipRally) requestAnimationFrame(frame);
-          else resolve();
-          return;
-        }
-        drawCourt(ctx, W, H);
-        const sorted = [...actors.values()].sort((a, b) => a.y - b.y);
-        for (const a of sorted) {
-          const pr = project(a.x, a.y, W, H);
-          const ph = H * .30 * pr.scale;
-          ctx.fillStyle = "rgba(0,0,0,.30)";
-          ctx.beginPath(); ctx.ellipse(pr.px, pr.py + 3, ph * .20, ph * .045, 0, 0, 7); ctx.fill();
-          const pose = Object.assign({}, a.pose, { run: a.moving ? a.runPhase : 0 });
-          drawFigure(ctx, pr.px, pr.py, ph, a.player.look,
-            a.team === "us" ? (a.player.id === S.liberoId ? "#2563eb" : "#f97316") : M.opp.color,
-            a.player.number, pose);
-          ctx.fillStyle = "rgba(0,0,0,.55)";
-          const label = `${a.player.name.split(" ")[0]} ${POS[a.player.pos].short}`;
-          ctx.font = `700 ${Math.max(10, H * .021 * pr.scale)}px sans-serif`;
-          const tw = ctx.measureText(label).width + 10;
-          ctx.beginPath(); ctx.roundRect(pr.px - tw / 2, pr.py + 5, tw, H * .032, 6); ctx.fill();
-          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
-          ctx.fillText(label, pr.px, pr.py + 5 + H * .024);
-          if (badge && a === actor && k > .35) {
-            ctx.fillStyle = "rgba(124,58,237,.92)";
-            const bt = `${badge.icon} ${badge.name} +${badge.power}%`;
-            ctx.font = `800 ${Math.max(12, H * .028)}px sans-serif`;
-            const bw = ctx.measureText(bt).width + 18;
-            ctx.beginPath(); ctx.roundRect(pr.px - bw / 2, pr.py - ph - H * .075, bw, H * .045, 9); ctx.fill();
-            ctx.fillStyle = "#fff"; ctx.fillText(bt, pr.px, pr.py - ph - H * .043);
-          }
-        }
-        /* ボール（軌跡つき） */
-        const bp = project(ball.x, ball.y, W, H);
-        if (ballTo && k > .05) {
-          ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 2;
-          ctx.setLineDash([5, 6]); ctx.beginPath();
-          for (let s = 0; s <= 12; s++) {
-            const kk = k * s / 12, ee = kk < .5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2;
-            const pp = project(from.x + (ballTo.x - from.x) * ee, from.y + (ballTo.y - from.y) * ee, W, H);
-            const hh = (Math.sin(kk * Math.PI) * ballH + 18) * pp.scale * (H / 620);
-            s ? ctx.lineTo(pp.px, pp.py - hh) : ctx.moveTo(pp.px, pp.py - hh);
-          }
-          ctx.stroke(); ctx.setLineDash([]);
-        }
-        ctx.fillStyle = "rgba(0,0,0,.3)";
-        ctx.beginPath(); ctx.ellipse(bp.px, bp.py + 3, 9 * bp.scale, 3 * bp.scale, 0, 0, 7); ctx.fill();
-        const byPx = bp.py - ball.h * bp.scale * (H / 620);
-        const br = 11 * bp.scale * (H / 620) + 4;
-        const bg = ctx.createRadialGradient(bp.px - br * .4, byPx - br * .4, br * .2, bp.px, byPx, br);
-        bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#cbd5e1");
-        ctx.fillStyle = bg;
-        ctx.beginPath(); ctx.arc(bp.px, byPx, br, 0, 7); ctx.fill();
-        ctx.strokeStyle = "#2563eb"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(bp.px, byPx, br * .72, .4, 2.4); ctx.stroke();
-        ctx.strokeStyle = "#f97316";
-        ctx.beginPath(); ctx.arc(bp.px, byPx, br * .72, 3.4, 5.4); ctx.stroke();
-        if (k < 1 && !M.skipRally) requestAnimationFrame(frame);
-        else resolve();
+      }
+    }
+    if (next && next.t.action === "spike") {
+      let fi = 0;
+      for (const a of actors.values()) {
+        if (a.team !== next.t.team && FRONT.includes(a.rotPos))
+          targets.set(a, { x: -next.sign * .95, y: clamp(next.ball.y + [-1.35, 0, 1.35][fi++ % 3], -4.2, 4.2), arrive: .9 });
+        if (a.team !== next.t.team && BACK.includes(a.rotPos))
+          targets.set(a, { x: -next.sign * 6.9, y: clamp(BASE_POS[a.rotPos][1] + next.ball.y * .3, -4.2, 4.2), arrive: .86 });
+        if (a.team === next.t.team && a !== actors.get(next.t.player))
+          targets.set(a, { x: next.sign * 3.3, y: clamp(BASE_POS[a.rotPos][1] * .75, -3.8, 3.8), arrive: .86 }); // カバー
+      }
+    }
+    return targets;
+  };
+
+  const contactCaption = (c) => {
+    if (caption) caption.textContent =
+      `${c.t.team === "us" ? "🏐" : "⚔️"} ${c.t.player.name}（総合${rankOf(overall(c.t.player))}${overall(c.t.player)}） ${ACTION_LABEL[c.t.action] || ""}`;
+    const phase = c.t.action === "serve" ? "serve"
+      : c.t.action === "block" ? "block"
+      : c.t.action === "receive" || c.t.action === "dig" ? "receive"
+      : c.t.action === "toss" || c.t.action === "twoAttack" ? "toss" : "spike";
+    const fired = c.t.team === "us" ? skillBonus(c.t.player, phase).fired : [];
+    badge = fired.length && Math.random() < .75 ? fired[0] : null;
+    badgeActor = actors.get(c.t.player);
+    if (c.t.action === "serve") SFX.serve();
+    else if (c.t.action === "toss") SFX.toss();
+    else if (c.t.action === "spike") SFX.spike();
+    else SFX.hit();
+  };
+
+  /* --- 0. サーブ準備：保持→トス→助走→打点 --- */
+  {
+    const s = serverC.sign, sy = serverC.pos.y;
+    const targets = roleTargets(-1);
+    const starts = new Map([...actors.values()].map(a => [a, { x: a.x, y: a.y }]));
+    if (caption) caption.textContent = `${serverC.t.team === "us" ? "🏐" : "⚔️"} ${serverC.t.player.name} のサーブ`;
+    badge = null; badgeActor = server;
+    await runSegment(1080, u => {
+      for (const a of actors.values()) {
+        if (a === server) continue;
+        const tg = targets.get(a);
+        moveTo(a, starts.get(a), tg, u, tg.arrive, 1080);
+        a.pose = poseFor("ready", u);
+        faceBall(a);
+      }
+      server.pose = poseFor("serve", u, "prep");
+      pathTo(server, [[0, s * 11.5, sy], [.32, s * 11.35, sy], [.55, s * 10.75, sy],
+                      [.78, s * 10.28, sy], [1, serverC.pos.x, sy]], u);
+      faceNet(server);
+      if (u < .35) { /* 手の中 */
+        ball = { x: server.x - s * .38, y: sy, h: 1.15 + Math.sin(u / .35 * Math.PI * 2) * .04 };
+      } else { /* トス：打点へ落ちてくる */
+        const v = (u - .35) / .65;
+        const hc = 2 * 3.4 - (1.15 + serverC.ball.h) / 2;
+        ball = {
+          x: (s * 11.35 - s * .38) + (serverC.ball.x - (s * 11.35 - s * .38)) * v,
+          y: sy,
+          h: (1 - v) * (1 - v) * 1.15 + 2 * v * (1 - v) * hc + v * v * serverC.ball.h,
+        };
+      }
+      draw(server, "serve", u);
+    });
+    if (M.skipRally) return;
+  }
+
+  /* --- 1.. 接触→接触の飛行。接触の瞬間に実況・音・バッジ --- */
+  for (let i = 0; i < contacts.length; i++) {
+    const cur = contacts[i];
+    const next = contacts[i + 1] || null;
+    const dest = next ? next.ball : plan.final;
+    const spec = next ? flightSpec(cur.t.action, next.t.action)
+                      : { dur: plan.final.dur, apex: plan.final.apex };
+    const fromActor = actors.get(cur.t.player);
+    const toActor = next ? actors.get(next.t.player) : null;
+    const targets = roleTargets(i);
+    const starts = new Map([...actors.values()].map(a => [a, { x: a.x, y: a.y }]));
+    const hc = 2 * spec.apex - (cur.ball.h + dest.h) / 2;
+    contactCaption(cur);
+    await runSegment(spec.dur, u => {
+      /* ボール：水平はほぼ等速、高さは放物線。接触点へ正確に届く */
+      const hk = plan.final.net && !next ? 1 - Math.pow(1 - u, 1.6) : u;
+      ball = {
+        x: cur.ball.x + (dest.x - cur.ball.x) * hk,
+        y: cur.ball.y + (dest.y - cur.ball.y) * hk,
+        h: (1 - u) * (1 - u) * cur.ball.h + 2 * u * (1 - u) * hc + u * u * dest.h,
       };
-      requestAnimationFrame(frame);
+      for (const a of actors.values()) {
+        if (a === fromActor && a !== toActor) {
+          a.pose = poseFor(cur.t.action, u, "follow");
+          const tg = targets.get(a);
+          if ((a.pose.jumpH || 0) >= .03) setPos(a, a.x, a.y); // 空中では位置を保つ
+          else moveTo(a, starts.get(a), tg, clamp((u - .3) / .7, 0, 1), .95, spec.dur * .7);
+          faceBall(a);
+        } else if (a === toActor) {
+          a.pose = poseFor(next.t.action, u, "prep");
+          if (next.t.action === "spike") {
+            const off = next.ball.y > 0 ? -.95 : .95, st = starts.get(a);
+            pathTo(a, [[0, st.x, st.y],
+                       [.42, next.sign * 3.15, next.ball.y + off * .55],
+                       [.66, next.sign * 2.2, next.ball.y + off * .22],
+                       [.8, next.sign * 1.38, next.ball.y],
+                       [1, next.pos.x, next.pos.y]], u);
+          } else {
+            const arrive = next.t.action === "block" ? .82
+              : next.t.action === "toss" || next.t.action === "twoAttack" ? .72 : .64;
+            moveTo(a, starts.get(a), next.pos, u, arrive, spec.dur);
+            a.armSwing = .35;
+          }
+          if (next.t.action === "receive" || next.t.action === "dig" || next.t.action === "block") faceBall(a);
+          else faceNet(a);
+        } else {
+          const tg = targets.get(a);
+          moveTo(a, starts.get(a), tg, u, tg.arrive, spec.dur);
+          a.pose = poseFor("ready", u);
+          faceBall(a);
+        }
+      }
+      draw(fromActor, cur.t.action, u);
+    });
+    if (M.skipRally) return;
+  }
+
+  /* --- 落球後：バウンドと勝敗の反応 --- */
+  {
+    const last = contacts[contacts.length - 1];
+    const out = plan.outcome;
+    if (caption && out) caption.textContent =
+      `${out.team === "us" ? "🏐" : "⚔️"} ${out.player.name} ${ACTION_LABEL[out.action] || ""}`;
+    badge = null;
+    SFX.hit();
+    const starts = new Map([...actors.values()].map(a => [a, { x: a.x, y: a.y }]));
+    await runSegment(460, u => {
+      ball = { x: plan.final.x, y: plan.final.y,
+               h: .16 + Math.abs(Math.sin(u * Math.PI * 1.6)) * .34 * (1 - u) };
+      for (const a of actors.values()) {
+        if (winner && a.team === winner) {
+          a.pose = poseFor("celebrate", u);
+          faceNet(a);
+        } else {
+          a.pose = poseFor("ready", u);
+          faceBall(a);
+        }
+        a.moving = false;
+      }
+      draw(actors.get(last.t.player), last.t.action, 1);
     });
   }
 }
@@ -1711,7 +2101,7 @@ async function runMatch() {
       const oppCourt = courtSix(M.opp.players, M.opp.libero, M.rotationOpp);
       const { touches, winner } = generateRally(usCourt, oppCourt, M.serving, M.tactic);
       M.skipRally = M.skipAll;
-      if (!M.skipAll) await animateRally(touches, usCourt, oppCourt);
+      if (!M.skipAll) await animateRally(touches, usCourt, oppCourt, winner);
       /* 記録 */
       for (const t of touches) {
         if (t.team !== "us") continue;
@@ -1898,5 +2288,5 @@ if (typeof document !== "undefined" && document.getElementById("app")) init();
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { SKILLS, MENUS, newGame, generateRally, courtSix, makeOpponentTeam,
     squareType, overall, rankOf, ABILITIES, POS, nextMatchDay, landingDay, greatChance,
-    setState: s => { S = s; }, getState: () => S };
+    setState: s => { S = s; }, getState: () => S, poseFor, planRally, flightSpec, kf, animateRally, setMatch: m => { M = m; } };
 }
