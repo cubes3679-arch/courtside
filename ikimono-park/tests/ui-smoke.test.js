@@ -185,6 +185,13 @@ check('セーブがlocalStorageに書かれている', storage.has('ikimono-park
 const saved = JSON.parse(storage.get('ikimono-park-save-v1'));
 check('セーブにバージョンがある', typeof saved.version === 'number', 'v' + saved.version);
 
+console.log('== レイアウト回帰（実機スクショで右はみ出し） ==');
+const css = fs.readFileSync(path.join(__dirname, '..', 'style.css'), 'utf8');
+check('アプリ幅が画面幅に固定されている', /#app\{[^}]*width:100dvw/.test(css) && /#app\{[^}]*grid-template-columns:minmax\(0,1fr\)/.test(css));
+check('ヘッダー数値が縮んで横スクロールになる', /\.header-stats\{[^}]*min-width:0/.test(css));
+check('メインとパネルが縮小可能', /#main\{[^}]*min-width:0/.test(css) && /#panel\{[^}]*min-width:0/.test(css));
+check('低い横画面ではタイトルを隠して操作を残す', /max-height: 480px[\s\S]*\.brand h1\{display:none\}/.test(css));
+
 console.log('');
 console.log('結果: ' + passed + '件成功 / ' + failed + '件失敗');
 process.exit(failed ? 1 : 0);

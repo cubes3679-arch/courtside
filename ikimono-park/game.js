@@ -4,7 +4,7 @@
   var DATA = window.ParkData, Sim = window.ParkSim;
   var SAVE_KEY = 'ikimono-park-save-v1';
   var TUTORIAL_KEY = 'ikimono-park-tutorial-seen';
-  var VERSION = 'v1.0';
+  var VERSION = 'v1.1';
 
   var state = null;
   var speed = 1; // 0=停止 1=通常 3=高速
