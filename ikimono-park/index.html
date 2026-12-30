@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2e7d5b">
+<title>いきものパーク経営記｜動物園・水族館運営シミュレーション</title>
+<meta name="description" content="動物園と水族館が一体になった施設を運営するシミュレーションゲーム。生き物の福祉と来園者の笑顔、経営のバランスを取ろう。">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%81%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🦁</span>
+      <div class="brand-text">
+        <h1>いきものパーク経営記</h1>
+        <span class="version" id="versionLabel">v1.0</span>
+      </div>
+    </div>
+    <div class="header-stats" id="headerStats" aria-live="off"></div>
+    <div class="header-actions">
+      <div class="speed-group" role="group" aria-label="ゲーム速度">
+        <button data-action="speed" data-value="0" id="speed0" aria-label="一時停止">⏸</button>
+        <button data-action="speed" data-value="1" id="speed1" class="active" aria-label="通常速度">▶</button>
+        <button data-action="speed" data-value="3" id="speed3" aria-label="高速">⏩</button>
+      </div>
+      <button data-action="sound" id="soundBtn" aria-label="音のオン・オフ">🔊</button>
+      <button data-action="fullscreen" aria-label="全画面表示">⛶</button>
+      <button data-action="help" aria-label="遊び方">？</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="mapWrap" aria-label="園内マップ">
+      <canvas id="map"></canvas>
+      <button id="mapHint" class="map-hint" data-action="build-cancel" hidden></button>
+      <div id="dayBadge" class="day-badge"></div>
+    </section>
+
+    <aside id="panel">
+      <nav id="tabs" role="tablist" aria-label="メニュー">
+        <button data-action="tab" data-value="home" class="tab active" role="tab"><span>🏠</span>ホーム</button>
+        <button data-action="tab" data-value="build" class="tab" role="tab"><span>🏗️</span>建設</button>
+        <button data-action="tab" data-value="animals" class="tab" role="tab"><span>🐾</span>生き物</button>
+        <button data-action="tab" data-value="manage" class="tab" role="tab"><span>📊</span>運営</button>
+        <button data-action="tab" data-value="goals" class="tab" role="tab"><span>🎯</span>目標</button>
+      </nav>
+      <div id="panelContent"></div>
+    </aside>
+  </main>
+</div>
+
+<div id="sheetBackdrop" hidden>
+  <div id="sheet" role="dialog" aria-modal="true">
+    <button id="sheetClose" data-action="close-sheet" aria-label="閉じる">✕</button>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<div id="tutorial" hidden>
+  <div class="tutorial-card">
+    <div id="tutorialBody"></div>
+    <div class="tutorial-actions">
+      <button data-action="tutorial-skip" class="btn ghost">スキップ</button>
+      <button data-action="tutorial-next" class="btn primary" id="tutorialNext">次へ</button>
+    </div>
+    <div class="tutorial-dots" id="tutorialDots"></div>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
