@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>駅伝育成ゲーム v1</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#0b1e33;color:#fff}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:7px 12px;background:#1d4e79;color:#fff}button:hover{filter:brightness(1.2)}button:disabled{opacity:.4}
+#app{height:100dvh;display:flex;flex-direction:column}
+header{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:linear-gradient(90deg,#08203a,#14507e);white-space:nowrap;overflow:hidden}
+header b{font-size:17px}.pill{background:#ffffff22;border-radius:999px;padding:3px 9px;font-size:12px}header .sp{flex:1}
+nav{display:flex;gap:6px}nav button.on{background:#f59e0b;color:#111;font-weight:700}
+main{flex:1;min-height:0;padding:8px}.view{display:none;height:100%}.view.on{display:flex;gap:8px}
+.panel{background:#102c47;border:1px solid #ffffff22;border-radius:14px;padding:10px;min-height:0}
+h2{margin:0 0 8px;font-size:17px}h3{margin:6px 0;font-size:14px}.small{font-size:12px;opacity:.85}
+.cal{display:flex;gap:4px;margin:8px 0}.cal div{flex:1;text-align:center;background:#ffffff14;border-radius:8px;padding:5px 1px;font-size:11px}.cal .now{background:#f59e0b;color:#111;font-weight:800}.cal .big{outline:2px solid #38bdf8}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.card{background:#173a5c;border:2px solid transparent;border-radius:12px;padding:9px;text-align:left;height:auto}.card.sel{border-color:#fbbf24;background:#274b73}.card b{display:block;font-size:15px}
+.primary{background:#f59e0b;color:#111;font-weight:800;font-size:16px;padding:11px 18px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;border-bottom:1px solid #ffffff1c;text-align:left}tr.sel{background:#f59e0b55}
+.scroll{overflow:auto;min-height:0}.grade{font-weight:900}.S{color:#fde047}.A{color:#4ade80}.B{color:#38bdf8}.C{color:#e2e8f0}.D{color:#fca5a5}
+.bar{height:6px;background:#ffffff22;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#38bdf8}
+#raceWrap{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}canvas{width:100%;flex:1;min-height:0;background:linear-gradient(#87ceeb 0 45%,#7a9a5b 45% 58%,#555 58%);border-radius:14px}
+#stand{width:250px;flex:0 0 250px}#comment{height:54px;overflow:auto;background:#071627;border-radius:10px;padding:7px;font-size:13px}
+.slot{display:flex;justify-content:space-between;width:100%;margin:4px 0;text-align:left}.slot.sel{outline:3px solid #fbbf24}
+#rotate{display:none;position:fixed;inset:0;background:#08203af2;z-index:50;align-items:center;justify-content:center;text-align:center;padding:24px}
+@media(orientation:portrait){#rotate{display:flex}}
+.modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center}.modal.on{display:flex}.modal .box{background:#123453;border-radius:16px;padding:18px;max-width:640px;width:92%;max-height:92dvh;overflow:auto}
+input{background:#fff;color:#111;border:0;border-radius:8px;padding:7px}
+@media(max-height:430px){header{height:40px;flex-basis:40px}main{padding:5px}.panel{padding:7px}h2{font-size:15px;margin-bottom:4px}.card{padding:6px}td,th{padding:2px 4px}}
+</style></head><body>
+<div id="rotate"><div><h1>📱↔️ 横画面で遊んでね</h1><p>駅伝の中継画面は横画面前提だよ。端末を横向きにしてね。</p><button onclick="document.getElementById('rotate').style.display='none'">このまま続ける</button></div></div>
+<div id="app">
+<header><b>🏃 駅伝育成 <span class="pill">v1</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
+<nav><button data-v="home" class="on">ホーム</button><button data-v="roster">選手</button><button data-v="lineup">編成</button><button data-v="race">レース</button></nav>
+<button id="soundBtn">🔊</button><button id="fsBtn">⛶ 全画面</button></header>
+<main>
+<section class="view on" id="v-home">
+ <div class="panel" style="flex:1.35"><h2 id="uniName"></h2><div class="small">大学名 <input id="uniInput" size="14"> <button id="uniBtn">変更</button></div>
+ <div class="cal" id="cal"></div><div id="nextInfo"></div>
+ <h3>今月の練習メニュー（選んで実行）</h3><div class="cards" id="menus"></div>
+ <p class="small">重点項目: <span id="focusBtns"></span></p>
+ <button class="primary" id="doBtn"></button> <button id="helpBtn">遊び方</button> <button id="resetBtn">最初から</button>
+ <div id="log" class="small" style="margin-top:7px"></div></div>
+ <div class="panel scroll" style="flex:1"><h2>主力選手</h2><div id="topList"></div><h3>三大大会</h3><div class="small">🍂 出雲駅伝（10月・6区間）<br>🏯 全日本大学駅伝（11月・8区間）<br>🎍 箱根駅伝（1月・10区間 往路/復路）</div><h3>戦績</h3><div id="history" class="small"></div></div>
+</section>
+<section class="view" id="v-roster"><div class="panel scroll" style="flex:1.5"><h2>選手一覧（タップで詳細）</h2><div id="roster"></div></div>
+<div class="panel" style="flex:1" id="detail"><h2>選手詳細</h2><p class="small">選手を選んでね。</p></div></section>
+<section class="view" id="v-lineup"><div class="panel scroll" style="flex:1"><h2 id="lineupTitle"></h2><p class="small">区間をタップ→選手をタップで入替。坂区間は坂適性、長い区間はスタミナが効くよ。</p><div id="slots"></div><button id="autoBtn">✨ おすすめ編成</button></div>
+<div class="panel scroll" style="flex:1.2"><h2>選手を選ぶ</h2><div id="lineupRoster"></div></div></section>
+<section class="view" id="v-race"><div id="raceWrap"><canvas id="cv" width="960" height="420"></canvas><div id="comment">レースは大会の月にホームから開始できるよ。</div>
+<div><button id="speedBtn">速度 ×1</button> <button id="skipBtn">区間スキップ⏭</button> <button id="pauseBtn">⏸ 一時停止</button> <span class="pill" id="raceInfo">待機中</span></div></div>
+<div class="panel scroll" id="stand"><h2>途中順位</h2><div id="standings" class="small">まだレース前だよ。</div></div></section>
+</main></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<script>
+const $=id=>document.getElementById(id), KEY='ekiden.v1';
+const AB=[['spd','⚡スピード'],['sta','🫀スタミナ'],['hill','⛰️坂適性'],['kick','🔥ラスト'],['men','🧠メンタル']];
+const MENUS=[['距離走','sta',8,'スタミナ中心・疲労中'],['スピード練習','spd',8,'スピード中心・疲労中'],['坂道ダッシュ','hill',9,'坂適性中心・疲労大'],['ラスト勝負','kick',8,'ラスト中心・疲労中'],['メンタル強化','men',7,'メンタル中心・疲労小'],['休養・ケア','heal',0,'疲労回復・故障予防']];
+const RACES={10:{name:'出雲駅伝',icon:'🍂',secs:[8,5.8,8.5,6.2,6.4,10.2],hills:[0,0,1,0,0,1]},11:{name:'全日本大学駅伝',icon:'🏯',secs:[9.5,11.1,11.9,11.8,12.4,12.8,17,19.7],hills:[0,0,0,1,0,0,1,0]},1:{name:'箱根駅伝',icon:'🎍',secs:[21.3,23.1,21.4,20.9,20.8,20.8,21.3,21.4,23.1,23],hills:[0,1,0,0,3,3,0,1,0,0]}};
+const MONTHS=[4,5,6,7,8,9,10,11,12,1];
+const NAMES=['佐藤 翔','鈴木 陸','高橋 駿','田中 颯','伊藤 悠','渡辺 拓','山本 蓮','中村 陽','小林 空','加藤 樹','吉田 海','山田 湊','佐々木 凛','山口 葵','松本 律','井上 奏','木村 歩','林 悠真','清水 颯太','森 大地'];
+const TEAMS=['青嶺大学','駒沢風大学','早稲田風大学','明治風大学','中央風大学','東洋風大学','國學院風大学','順天堂風大学','帝京風大学','法政風大学','城西風大学'];
+const COLORS=['#e11d48','#2563eb','#16a34a','#f59e0b','#9333ea','#0891b2','#db2777','#65a30d','#ea580c','#4f46e5','#0d9488','#78716c'];
+let seed=7; const rnd=()=> (seed=(seed*9301+49297)%233280)/233280;
+function mkRunner(i,year){const base=42+rnd()*22+(year-1)*5;const r={id:Date.now()+i+Math.random(),name:NAMES[i%NAMES.length],year,fatigue:10+rnd()*20,cond:60+rnd()*30,injured:0,skill:['粘り腰','坂の鬼','ラストスパート','集団走の達人','雨に強い'][i%5]};AB.forEach(([k])=>r[k]=Math.round(Math.min(92,base+rnd()*18-6)));return r}
+function newGame(){seed=Math.floor(Math.random()*99999);return{uni:'岩手風大学',year:1,mi:0,funds:300,rep:30,menu:0,focus:'sta',runners:Array.from({length:16},(_,i)=>mkRunner(i,1+(i%4))),lineup:{},history:[],seenHelp:false}}
+let S; try{S=JSON.parse(localStorage.getItem(KEY))||newGame()}catch(e){S=newGame()}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const month=()=>MONTHS[S.mi], raceDef=()=>RACES[month()];
+const overall=r=>Math.round(AB.reduce((a,[k])=>a+r[k],0)/5);
+const grade=v=>v>=85?'S':v>=75?'A':v>=65?'B':v>=52?'C':'D';
+const fmtT=s=>{s=Math.round(s);return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+let sound=true,AC;function beep(f=660){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.12)}catch(e){}}
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){alert('全画面にできない場合は端末を横向きにしてね')}};
+$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊':'🔇'};
+function runnerRow(r,extra=''){return `<tr data-id="${r.id}"><td><b>${r.name}</b><br><span class="small">${r.year}年 ${r.injured?'🩹故障中':''}</span></td><td>総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> ${overall(r)}</td>${AB.map(([k,l])=>`<td title="${l}"><span class="grade ${grade(r[k])}">${grade(r[k])}</span>${r[k]}</td>`).join('')}<td>疲労${Math.round(r.fatigue)}<br>調子${Math.round(r.cond)}</td>${extra}</tr>`}
+function render(){
+ $('hDate').textContent=`${S.year}年目 ${month()}月`; $('hFunds').textContent=`💰 ${S.funds}万円`; $('hRep').textContent=`⭐ 評判 ${S.rep}`;
+ $('uniName').textContent='🏫 '+S.uni; if(document.activeElement!==$('uniInput'))$('uniInput').value=S.uni;
+ $('cal').innerHTML=MONTHS.map((m,i)=>`<div class="${i===S.mi?'now':''} ${RACES[m]?'big':''}">${m}月${RACES[m]?'<br>'+RACES[m].icon:''}</div>`).join('');
+ const rd=raceDef();
+ $('nextInfo').innerHTML=rd?`<b>${rd.icon} 今月は${rd.name}（${rd.secs.length}区間）！</b> 編成を確認してレースへ。`:`<span class="small">次の大会: ${S.mi<6?'10月 出雲駅伝':S.mi<7?'11月 全日本大学駅伝':'1月 箱根駅伝'}</span>`;
+ $('menus').innerHTML=MENUS.map((m,i)=>`<button class="card ${S.menu===i?'sel':''}" data-menu="${i}"><b>${m[0]}</b><span class="small">${m[3]}</span></button>`).join('');
+ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{S.menu=+b.dataset.menu;save();render()});
+ $('focusBtns').innerHTML=AB.map(([k,l])=>`<button data-focus="${k}" style="${S.focus===k?'background:#f59e0b;color:#111':''}">${l}</button>`).join(' ');
+ document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focus=b.dataset.focus;save();render()});
+ $('doBtn').textContent=rd?`${rd.icon} ${rd.name}へ出場`:'▶ 練習を実行して翌月へ';
+ $('topList').innerHTML='<table>'+[...S.runners].sort((a,b)=>overall(b)-overall(a)).slice(0,6).map(r=>runnerRow(r)).join('')+'</table>';
+ $('history').innerHTML=S.history.slice(-8).reverse().join('<br>')||'まだ戦績なし';
+ $('roster').innerHTML='<table><tr><th>選手</th><th>総合</th>'+AB.map(([,l])=>`<th>${l.slice(0,3)}</th>`).join('')+'<th>状態</th></tr>'+S.runners.map(r=>runnerRow(r)).join('')+'</table>';
+ document.querySelectorAll('#roster tr[data-id]').forEach(tr=>tr.onclick=()=>detail(tr.dataset.id));
+ renderLineup();
+}
+function detail(id){const r=S.runners.find(x=>String(x.id)===String(id));if(!r)return;
+ $('detail').innerHTML=`<h2>${r.name}（${r.year}年）</h2><p class="small">スキル: <b>${r.skill}</b> ／ 疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)} ${r.injured?'／ 🩹故障中（あと'+r.injured+'か月）':''}</p>`+
+ AB.map(([k,l])=>`<p>${l} <span class="grade ${grade(r[k])}">${grade(r[k])}</span> ${r[k]}<span class="bar"><i style="width:${r[k]}%"></i></span></p>`).join('')+
+ `<p class="small">適性: ${r.hill>=70?'⛰️坂区間向き':r.sta>=70?'🫀長距離向き':r.spd>=70?'⚡短い区間向き':'バランス型'}</p>`}
+let selSlot=0;
+function currentRaceMonth(){return raceDef()?month():(S.mi<6?10:S.mi<7?11:1)}
+function getLineup(m){const n=RACES[m].secs.length;if(!S.lineup[m]||S.lineup[m].length!==n){const sorted=[...S.runners].filter(r=>!r.injured).sort((a,b)=>overall(b)-overall(a));S.lineup[m]=sorted.slice(0,n).map(r=>r.id)}return S.lineup[m]}
+function sectionScore(r,i,m){const d=RACES[m];return overall(r)+(d.hills[i]? (r.hill-60)*.35*d.hills[i]:0)+(d.secs[i]>18?(r.sta-60)*.25:0)+(d.secs[i]<7?(r.spd-60)*.25:0)-r.fatigue*.12+(r.cond-70)*.08}
+function autoLineup(m){const pool=[...S.runners].filter(r=>!r.injured);const used=new Set();S.lineup[m]=RACES[m].secs.map((_,i)=>{const best=pool.filter(r=>!used.has(r.id)).sort((a,b)=>sectionScore(b,i,m)-sectionScore(a,i,m))[0];used.add(best.id);return best.id});save();renderLineup()}
+function renderLineup(){const m=currentRaceMonth(),d=RACES[m],lu=getLineup(m);
+ $('lineupTitle').textContent=`${d.icon} ${d.name} 編成（${m}月）`;
+ $('slots').innerHTML=d.secs.map((km,i)=>{const r=S.runners.find(x=>x.id===lu[i]);const label=m===1?(i<5?'往路':'復路')+' ':'';return `<button class="slot ${selSlot===i?'sel':''}" data-slot="${i}"><span>${label}${i+1}区 ${km}km ${d.hills[i]?'⛰️'.repeat(Math.min(3,d.hills[i])):''}</span><b>${r?r.name+'（総合'+overall(r)+'）':'未定'}</b></button>`}).join('');
+ document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{selSlot=+b.dataset.slot;renderLineup()});
+ $('lineupRoster').innerHTML='<table>'+S.runners.map(r=>runnerRow(r)).join('')+'</table>';
+ document.querySelectorAll('#lineupRoster tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=S.runners.find(r=>String(r.id)===tr.dataset.id).id;const old=lu.indexOf(id);if(old>=0)lu[old]=lu[selSlot];lu[selSlot]=id;save();beep(880);renderLineup()});
+}
+$('autoBtn').onclick=()=>autoLineup(currentRaceMonth());
+$('uniBtn').onclick=()=>{S.uni=$('uniInput').value.trim()||S.uni;save();render()};
+$('resetBtn').onclick=()=>{if(confirm('最初からやり直す？')){S=newGame();save();render();help()}};
+function modal(html){$('modalBox').innerHTML=html;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+function help(){modal(`<h2>🏃 遊び方</h2><p>① 4月〜9月は練習メニューと重点項目を選んで選手を育てる<br>② 10月出雲・11月全日本・1月箱根が大きな大会<br>③ 編成画面で区間ごとに選手を入替（坂区間・長距離に注意）<br>④ レースは中継画面で観戦。速度変更・区間スキップ可能<br>⑤ 順位で賞金と評判が増え、卒業と新入生で翌年へ</p><p class="small">疲労が高いと故障しやすい。休養・ケアも大事だよ。</p><button class="primary" onclick="closeModal()">はじめる</button>`);S.seenHelp=true;save()}
+$('helpBtn').onclick=help;
+function train(){const[name,key,pow]=MENUS[S.menu];let grew=0,inj=[];
+ S.runners.forEach(r=>{if(r.injured){r.injured--;r.fatigue=Math.max(0,r.fatigue-25);return}
+  if(key==='heal'){r.fatigue=Math.max(0,r.fatigue-38);r.cond=Math.min(100,r.cond+8)}
+  else{const g=(pow*(0.5+Math.random()))/10;r[key]=Math.min(99,r[key]+g);r[S.focus]=Math.min(99,r[S.focus]+g*.6);grew+=g;r.fatigue=Math.min(100,r.fatigue+18+Math.random()*14);r.cond=Math.max(30,Math.min(100,r.cond+Math.random()*16-8));
+   if(r.fatigue>82&&Math.random()<.28){r.injured=1+Math.floor(Math.random()*2);inj.push(r.name)}}});
+ $('log').innerHTML=`✅ ${month()}月「${name}」実施。チーム全体が成長した。${inj.length?'🩹 故障: '+inj.join('、'):''}`;
+ beep(740);advanceMonth()}
+function advanceMonth(){if(S.mi>=MONTHS.length-1){yearEnd()}else{S.mi++;save();render()}}
+function yearEnd(){const grad=S.runners.filter(r=>r.year>=4);S.runners=S.runners.filter(r=>r.year<4);S.runners.forEach(r=>r.year++);
+ const cands=[0,1,2].map(i=>mkRunner(Math.floor(Math.random()*NAMES.length),1));
+ modal(`<h2>🎓 シーズン終了</h2><p>卒業: ${grad.map(r=>r.name).join('、')||'なし'}</p><p>新入生スカウト（評判 ${S.rep}）— 2人選んでね</p>`+
+ cands.map((c,i)=>`<p><button data-cand="${i}">${c.name} 総合${overall(c)} ⚡${c.spd} 🫀${c.sta} ⛰️${c.hill}</button></p>`).join(''));
+ let picked=0;document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{b.disabled=true;S.runners.push(cands[+b.dataset.cand]);picked++;
+  if(picked>=2){while(S.runners.length<16)S.runners.push(mkRunner(Math.floor(Math.random()*NAMES.length),1));S.year++;S.mi=0;S.lineup={};save();closeModal();render();$('log').textContent='🌸 新シーズン開始！'}})}
+// Race
+let R=null,speed=1,paused=false,lastT=0;
+function startRace(){const m=month(),d=raceDef(),lu=getLineup(m);
+ const teams=[{name:S.uni,color:'#f59e0b',mine:true,runners:lu.map(id=>S.runners.find(r=>r.id===id))},
+  ...TEAMS.map((n,i)=>({name:n,color:COLORS[i%COLORS.length],strength:58+((i*7)%24)+S.rep*.06}))];
+ teams.forEach(t=>{t.total=0;t.secTimes=d.secs.map((km,i)=>{let pace;
+   if(t.mine){const r=t.runners[i];pace=185-(sectionScore(r,i,m)-60)*1.15}
+   else pace=185-(t.strength+Math.random()*10-5-60)*1.15;
+   pace+=d.hills[i]*7;return km*Math.max(150,pace)*(0.995+Math.random()*.01)})});
+ R={d,m,teams,sec:0,prog:0,log:[`🎙️ ${d.name}、スタートしました！`],done:false};
+ show('race');beep(990);lastT=performance.now();requestAnimationFrame(tick)}
+function standings(){return R.teams.map(t=>({t,time:t.total+(R.done?0:R.prog*t.secTimes[R.sec])})).sort((a,b)=>a.time-b.time)}
+function tick(now){if(!R)return;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ if(!paused&&!R.done){R.prog+=dt*speed/14; // 1区間約14秒
+  if(R.prog>=1){finishSection()}}
+ drawRace();if(R&&!R.done)requestAnimationFrame(tick)}
+function finishSection(){const i=R.sec;R.teams.forEach(t=>t.total+=t.secTimes[i]);
+ const st=[...R.teams].sort((a,b)=>a.total-b.total);const myRank=st.findIndex(t=>t.mine)+1;
+ const myRunner=R.teams[0].runners[i];
+ R.log.unshift(`🎽 ${i+1}区終了。${S.uni}は${myRank}位（${myRunner.name} ${fmtT(R.teams[0].secTimes[i])}）。先頭は${st[0].name}。`);
+ if(i>=R.d.secs.length-1){R.done=true;raceResult(st)}else{R.sec++;R.prog=0;
+  if(R.m===1&&R.sec===5)R.log.unshift('🌅 往路終了。明日は復路、芦ノ湖からスタートです！')}
+ $('comment').innerHTML=R.log.slice(0,6).join('<br>')}
+function raceResult(st){const rank=st.findIndex(t=>t.mine)+1;const prize=Math.max(20,320-rank*28);S.funds+=prize;S.rep=Math.max(0,Math.min(100,S.rep+(13-rank)));
+ S.history.push(`${S.year}年目 ${R.d.name} ${rank}位 ${fmtT(R.teams[0].total)}`);
+ R.teams[0].runners.forEach(r=>{r.fatigue=Math.min(100,r.fatigue+30)});
+ save();beep(1180);drawRace();
+ modal(`<h2>${R.d.icon} ${R.d.name} 結果</h2><p style="font-size:22px"><b>${S.uni} ${rank}位</b> ${fmtT(R.teams[0].total)}</p><p>賞金 +${prize}万円 ／ 評判 ${S.rep}</p><table>${st.map((t,i)=>`<tr><td>${i+1}位</td><td>${t.name}</td><td>${fmtT(t.total)}</td></tr>`).join('')}</table><p><button class="primary" id="afterRace">チームに戻る</button></p>`);
+ $('afterRace').onclick=()=>{closeModal();R=null;advanceMonth();show('home')}}
+function drawRace(){const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+ // sky, mountains, sea, road
+ x.fillStyle='#8fd3f4';x.fillRect(0,0,W,H*.45);x.fillStyle='#5b7fa6';
+ for(let i=0;i<6;i++){x.beginPath();x.moveTo(i*190-40,H*.45);x.lineTo(i*190+70,H*.16);x.lineTo(i*190+180,H*.45);x.fill()}
+ x.fillStyle='#6b8f4e';x.fillRect(0,H*.45,W,H*.13);x.fillStyle='#4b4b4b';x.fillRect(0,H*.58,W,H*.42);
+ x.strokeStyle='#fff';x.setLineDash([24,18]);x.lineWidth=4;x.beginPath();x.moveTo(0,H*.79);x.lineTo(W,H*.79);x.stroke();x.setLineDash([]);
+ if(!R){x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('大会の月にレース開始',30,60);return}
+ const st=standings(),lead=st[0].time;
+ $('raceInfo').textContent=`${R.d.icon} ${R.d.name} ${R.sec+1}区 / ${R.d.secs.length}区間 ${R.m===1?(R.sec<5?'往路':'復路'):''}`;
+ $('standings').innerHTML=st.map((s,i)=>`<div style="${s.t.mine?'color:#fbbf24;font-weight:800':''}">${i+1}. ${s.t.name} ${i?'＋'+Math.round(s.time-lead)+'秒':fmtT(s.time)}</div>`).join('');
+ const tNow=performance.now()/1000;
+ st.forEach((s,rank)=>{const gap=s.time-lead;const px=W*.72-gap*2.2;if(px<-60)return;
+  const lane=H*.63+(rank%6)*H*.055, bob=Math.abs(Math.sin(tNow*9+rank))*5;
+  drawRunner(x,px,lane-bob,s.t.color,s.t.mine,tNow*9+rank);
+  x.fillStyle=s.t.mine?'#fbbf24':'#fff';x.font=(s.t.mine?'bold 15px':'12px')+' sans-serif';
+  x.fillText(`${rank+1} ${s.t.name}`,Math.max(4,px-28),lane-44)});
+ // tasuki exchange zone
+ x.fillStyle='#ffffffcc';x.font='bold 14px sans-serif';x.fillText('🎽 中継所まで '+(R.d.secs[R.sec]*(1-R.prog)).toFixed(1)+'km',14,26);
+}
+function drawRunner(x,px,py,color,mine,ph){const s=mine?1.25:1;x.save();x.translate(px,py);x.scale(s,s);
+ x.fillStyle='#0005';x.beginPath();x.ellipse(0,26,18,4,0,0,7);x.fill();
+ x.strokeStyle='#f2c09a';x.lineWidth=5;x.lineCap='round';
+ const a=Math.sin(ph)*14,b=Math.sin(ph+Math.PI)*14;
+ x.beginPath();x.moveTo(0,8);x.lineTo(a,26);x.moveTo(0,8);x.lineTo(b,26);x.stroke(); // legs
+ x.strokeStyle=color;x.lineWidth=8;x.beginPath();x.moveTo(-2,-14);x.lineTo(2,9);x.stroke(); // torso/uniform
+ x.strokeStyle='#f2c09a';x.lineWidth=4;x.beginPath();x.moveTo(0,-10);x.lineTo(b*.7,2);x.moveTo(0,-10);x.lineTo(a*.7,2);x.stroke(); // arms
+ x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(-6,-16);x.lineTo(4,8);x.stroke(); // tasuki
+ x.fillStyle='#f2c09a';x.beginPath();x.arc(3,-22,8,0,7);x.fill();
+ x.fillStyle='#222';x.beginPath();x.arc(1,-25,8,Math.PI,0);x.fill();x.restore()}
+$('speedBtn').onclick=()=>{speed=speed>=4?1:speed*2;$('speedBtn').textContent='速度 ×'+speed};
+$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ 再開':'⏸ 一時停止';lastT=performance.now();if(!paused&&R)requestAnimationFrame(tick)};
+$('skipBtn').onclick=()=>{if(R&&!R.done){R.prog=1;finishSection();drawRace()}};
+$('doBtn').onclick=()=>{if(raceDef())startRace();else train()};
+render();drawRace();if(!S.seenHelp)help();
+</script></body></html>
