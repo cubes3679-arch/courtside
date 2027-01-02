@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>駅伝育成ゲーム v3</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>駅伝育成ゲーム v6</title>
 <style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#0e2238;color:#eef4fa}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:6px 11px;background:#1c4568;color:#eef4fa}button:hover{filter:brightness(1.18)}button:disabled{opacity:.4}
 select,input{font:inherit;background:#fff;color:#12283f;border:0;border-radius:8px;padding:6px 8px}
@@ -62,10 +62,39 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
  #stand{width:205px;flex-basis:205px}
  .slot{padding:5px 9px;margin:3px 0}
 }
+
+/* v6: lineup usability + realistic race */
+#v-lineup .panel{display:flex;flex-direction:column;overflow:hidden}
+.lu-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lu-head h2{margin:0}
+.lu-status{font-size:12px;color:#b9cbdd}
+.lu-guide{background:#0a1a2c;border:1px solid #f5a62366;border-radius:9px;padding:5px 9px;font-size:12px;margin:6px 0}
+.lu-guide b{color:#fbbf24}
+#slots{display:grid;grid-template-columns:1fr 1fr;gap:5px;overflow:auto;min-height:0;padding-right:2px}
+.slot{display:flex;flex-direction:column;align-items:stretch;gap:1px;margin:0;padding:5px 8px;border:2px solid transparent;text-align:left}
+.slot.sel{outline:none;border-color:#f5a623;background:#274a6b}
+.slot .s1{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#b9cbdd;white-space:nowrap}
+.slot .s2{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .s3{font-size:11px;color:#b9cbdd;white-space:nowrap}
+.slot.warn .s3{color:#fca5a5}
+.lu-actions{display:flex;gap:6px;margin-top:6px;flex:0 0 auto}
+.lu-actions button{flex:1}
+.lu-filter{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 6px}
+.lu-filter button{padding:3px 9px;font-size:12px;background:#ffffff14}
+.lu-filter button.on{background:#f5a623;color:#14232f;font-weight:800}
+#lineupRoster{overflow:auto;min-height:0;padding-right:2px}
+.lrow{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:'nm fit ov' 'meta meta meta';column-gap:7px;row-gap:0;width:100%;text-align:left;background:#1a3a5a;border:2px solid transparent;border-radius:9px;padding:4px 8px;margin:3px 0;color:#eef4fa}
+.lrow.cur{border-color:#4db6e2}
+.lrow .nm{grid-area:nm;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .fit{grid-area:fit;font-size:12px;white-space:nowrap}
+.lrow .ov{grid-area:ov;font-size:12px;white-space:nowrap;color:#b9cbdd}
+.lrow .meta{grid-area:meta;font-size:11px;color:#b9cbdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .up{color:#4ade80;font-weight:800}.lrow .down{color:#fca5a5;font-weight:800}
+@media(max-height:500px){.slot .s2{font-size:13px}.lrow{padding:3px 7px}}
 </style></head><body>
 <div id="rotate"><div><h1>📱↔️ 横画面で遊んでね</h1><p>駅伝の中継画面は横画面前提だよ。端末を横向きにしてね。</p><button onclick="document.getElementById('rotate').style.display='none'">このまま続ける</button></div></div>
 <div id="app">
-<header><b>🏃 駅伝育成 <span class="pill">v5</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
+<header><b>🏃 駅伝育成 <span class="pill">v6</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
 <nav><button data-v="home" class="on">ホーム</button><button data-v="roster">選手</button><button data-v="lineup">編成</button><button data-v="race">レース</button></nav>
 <button id="soundBtn">🔊</button><button id="fsBtn">⛶ 全画面</button></header>
 <main>
@@ -87,8 +116,8 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
 <button id="sortDir">▼ 高い順</button><span class="small" id="rosterCount"></span><span class="small" id="personalCount"></span><button id="clearPersonal">個人指示を全解除</button></div>
 <div class="scroll" id="roster"></div></div>
 <div class="panel scroll" style="flex:1" id="detail"><h2>選手詳細</h2><p class="small">選手を選んでね。</p></div></section>
-<section class="view" id="v-lineup"><div class="panel scroll" style="flex:1"><h2 id="lineupTitle"></h2><p class="small">区間をタップ→選手をタップで入替。坂区間は坂適性、長い区間はスタミナが効くよ。</p><div id="slots"></div><button id="autoBtn">✨ おすすめ編成</button></div>
-<div class="panel scroll" style="flex:1.2"><h2>選手を選ぶ</h2><div id="lineupRoster"></div></div></section>
+<section class="view" id="v-lineup"><div class="panel" style="flex:1.15"><div class="lu-head"><h2 id="lineupTitle"></h2><span class="lu-status" id="lineupStatus"></span></div><div class="lu-guide" id="lineupGuide"></div><div id="slots"></div><div class="lu-actions"><button id="autoBtn">✨ おすすめ編成</button><button id="luNextBtn">次の区間 ▶</button></div></div>
+<div class="panel" style="flex:1"><div class="lu-head"><h2 id="luRosterTitle">選手を選ぶ</h2></div><div class="lu-filter" id="luFilter"></div><div id="lineupRoster"></div></div></section>
 <section class="view" id="v-race"><div id="raceWrap"><canvas id="cv" width="960" height="420"></canvas><div id="comment">レースは大会の月にホームから開始できるよ。</div>
 <div><button id="speedBtn">速度 ×1</button> <button id="skipBtn">区間スキップ⏭</button> <button id="pauseBtn">⏸ 一時停止</button> <span class="pill" id="raceInfo">待機中</span></div></div>
 <div class="panel scroll" id="stand"><h2>途中順位</h2><div id="standings" class="small">まだレース前だよ。</div></div></section>
@@ -152,23 +181,37 @@ function getLineup(m){const n=RACES[m].secs.length;let lu=(S.lineup&&S.lineup[m]
    if(cand){lu.push(cand.id);used.add(cand.id)}}
   S.lineup=S.lineup||{};S.lineup[m]=lu;save()}
  return lu}
-let selSlot=0;
-function autoLineup(m){S.lineup=S.lineup||{};delete S.lineup[m];getLineup(m);save();render()}
+let selSlot=0,luFilter='all';
+const LU_FILTERS=[['all','全員'],['bench','控えのみ'],['in','編成入り'],['ok','出場可のみ']];
 function renderLineup(){const m=currentRaceMonth(),d=RACES[m],lu=getLineup(m);
  if(selSlot>=lu.length)selSlot=0;
- $('lineupTitle').textContent=`${d.icon} ${d.name} 編成（${lu.length}区間）`;
+ const cur=S.runners.find(x=>x.id===lu[selSlot]);
+ const injuredIn=lu.filter(id=>{const r=S.runners.find(x=>x.id===id);return r&&r.injured}).length;
+ const totalFit=Math.round(lu.reduce((a,id,i)=>{const r=S.runners.find(x=>x.id===id);return a+(r?sectionScore(r,i,m):0)},0)/lu.length);
+ $('lineupTitle').textContent=`${d.icon} ${d.name} 編成`;
+ $('lineupStatus').innerHTML=`${lu.length}/${d.secs.length}区間 編成済み ／ 平均適性 <b>${totalFit}</b>${injuredIn?' ／ <span style="color:#fca5a5">🩹故障中 '+injuredIn+'人</span>':' ／ ✅出場OK'}`;
+ $('lineupGuide').innerHTML=`<b>${selSlot+1}区</b>（${d.secs[selSlot]}km${d.hills[selSlot]?'・坂⛰️':''}）に <b>${cur?cur.name:'未定'}</b>。右の選手をタップすると入替して、次の区間へ進むよ。`;
  $('slots').innerHTML=lu.map((id,i)=>{const r=S.runners.find(x=>x.id===id);
-  return `<button class="slot ${i===selSlot?'sel':''}" data-slot="${i}"><span><b>${i+1}区</b> ${d.secs[i]}km${d.hills[i]?' ⛰️'.repeat(Math.min(2,d.hills[i])):''}${m===1?(i<5?' 往路':' 復路'):''}</span><span>${r?r.name+'（'+r.year+'年）適性'+Math.round(sectionScore(r,i,m)):'未定'}</span></button>`}).join('');
- document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{selSlot=+b.dataset.slot;renderLineup()});
- const sorted=[...S.runners].sort((a,b)=>sectionScore(b,selSlot,m)-sectionScore(a,selSlot,m));
- $('lineupRoster').innerHTML='<div class="rgrid" style="grid-template-columns:1fr">'+sorted.map(r=>{
-  const at=lu.indexOf(r.id);
-  return runnerCard(r,` ／ ${selSlot+1}区適性 <b>${Math.round(sectionScore(r,selSlot,m))}</b>${at>=0?' ／ 現在'+(at+1)+'区':''}`)}).join('')+'</div>';
- document.querySelectorAll('#lineupRoster .rcard').forEach(c=>c.onclick=()=>{
-  const id=S.runners.find(r=>String(r.id)===c.dataset.id).id,cur=lu.indexOf(id);
-  if(cur>=0&&cur!==selSlot){[lu[selSlot],lu[cur]]=[lu[cur],lu[selSlot]]}
-  else lu[selSlot]=id;
-  S.lineup[m]=lu;save();beep(880);render()})}
+  const warn=r&&(r.injured||r.fatigue>=80);
+  return `<button class="slot ${i===selSlot?'sel':''} ${warn?'warn':''}" data-slot="${i}"><span class="s1"><span><b>${i+1}区</b> ${d.secs[i]}km${d.hills[i]?' ⛰️'.repeat(Math.min(2,d.hills[i])):''}${m===1?(i<5?' 往路':' 復路'):''}</span><span>適性 ${r?Math.round(sectionScore(r,i,m)):'-'}</span></span><span class="s2">${r?r.name:'未定'} <span class="small">${r?r.year+'年':''}</span></span><span class="s3">${r?(r.injured?'🩹故障中':r.fatigue>=80?'⚠️疲労'+Math.round(r.fatigue):'疲労'+Math.round(r.fatigue)+' 調子'+Math.round(r.cond))+' ／ ✨'+r.skill:''}</span></button>`}).join('');
+ document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{selSlot=+b.dataset.slot;beep(620);renderLineup()});
+ $('luRosterTitle').textContent=`${selSlot+1}区の選手を選ぶ（適性順）`;
+ $('luFilter').innerHTML=LU_FILTERS.map(([k,l])=>`<button data-luf="${k}" class="${luFilter===k?'on':''}">${l}</button>`).join('');
+ document.querySelectorAll('[data-luf]').forEach(b=>b.onclick=()=>{luFilter=b.dataset.luf;renderLineup()});
+ const curFit=cur?sectionScore(cur,selSlot,m):0;
+ let sorted=[...S.runners].sort((a,b)=>sectionScore(b,selSlot,m)-sectionScore(a,selSlot,m));
+ sorted=sorted.filter(r=>luFilter==='all'||(luFilter==='bench'&&!lu.includes(r.id))||(luFilter==='in'&&lu.includes(r.id))||(luFilter==='ok'&&!r.injured));
+ $('lineupRoster').innerHTML=sorted.length?sorted.map(r=>{
+  const at=lu.indexOf(r.id),fit=Math.round(sectionScore(r,selSlot,m)),diff=Math.round(sectionScore(r,selSlot,m)-curFit);
+  const diffTxt=r.id===(cur&&cur.id)?'<span class="small">配置中</span>':diff>0?`<span class="up">▲+${diff}</span>`:diff<0?`<span class="down">▼${diff}</span>`:'<span class="small">±0</span>';
+  return `<button class="lrow ${at===selSlot?'cur':''}" data-id="${r.id}"><span class="nm">${r.name} <span class="small">${r.year}年</span>${at>=0?' <span class="badge">'+(at+1)+'区</span>':' <span class="badge off">控え</span>'}${r.injured?' <span class="badge off">🩹故障</span>':''}</span><span class="fit">${selSlot+1}区適性 <b>${fit}</b> ${diffTxt}</span><span class="ov">総合 ${overall(r)}</span><span class="meta">⚡${I(r.spd)} 🫀${I(r.sta)} ⛰️${I(r.hill)} 🔥${I(r.kick)} 🧠${I(r.men)} ／ 疲労${Math.round(r.fatigue)} 調子${Math.round(r.cond)} ／ ✨${r.skill}</span></button>`}).join('')
+  :'<p class="small">条件に合う選手がいないよ。</p>';
+ document.querySelectorAll('#lineupRoster .lrow').forEach(c=>c.onclick=()=>{
+  const id=S.runners.find(r=>String(r.id)===c.dataset.id).id,at=lu.indexOf(id);
+  if(at===selSlot){selSlot=(selSlot+1)%lu.length;renderLineup();return}
+  if(at>=0){[lu[selSlot],lu[at]]=[lu[at],lu[selSlot]]}else lu[selSlot]=id;
+  S.lineup[m]=lu;save();beep(880);
+  selSlot=(selSlot+1)%lu.length;render()})}
 function render(){
  $('hDate').textContent=`${S.year}年目 ${month()}月`; $('hFunds').textContent=`💰 ${I(S.funds)}万円`; $('hRep').textContent=`⭐ 評判 ${I(S.rep)}`;
  $('uniName').textContent='🏫 '+S.uni; if(document.activeElement!==$('uniInput'))$('uniInput').value=S.uni;
@@ -206,11 +249,12 @@ function detail(id){const r=S.runners.find(x=>String(x.id)===String(id));if(!r)r
  document.querySelectorAll('#roster .rcard').forEach(c=>c.classList.toggle('sel',String(selId)===c.dataset.id))}
 $('clearPersonal').onclick=()=>{S.runners.forEach(r=>r.personal=null);save();render();if(selId)detail(selId)};
 $('autoBtn').onclick=()=>autoLineup(currentRaceMonth());
+$('luNextBtn').onclick=()=>{selSlot=(selSlot+1)%getLineup(currentRaceMonth()).length;renderLineup()};
 $('uniBtn').onclick=()=>{S.uni=$('uniInput').value.trim()||S.uni;save();render()};
 $('resetBtn').onclick=()=>{if(confirm('最初からやり直す？')){S=newGame();save();render();help()}};
 function modal(html){$('modalBox').innerHTML=html;$('modal').classList.add('on')}
 function closeModal(){$('modal').classList.remove('on')}
-function help(){modal(`<h2>🏃 遊び方</h2><p>① 4月〜9月は練習メニューと重点項目を選んで選手を育てる<br>② 10月出雲・11月全日本・1月箱根が大きな大会<br>③ 編成画面で区間ごとに選手を入替（坂区間・長距離に注意）<br>④ レースは中継画面で観戦。速度変更・区間スキップ可能<br>⑤ 選手詳細から個人練習指示も出せる（チーム練習に追加で経験値。チームと同じ項目だと相乗効果で約1.7倍、違う項目でもその項目に経験値が入る。追加休養は疲労を追加回復）<br>⑥ 順位で賞金と評判が増え、卒業と新入生で翌年へ</p><p class="small">疲労が高いと故障しやすい。休養はチーム全体メニューの「休養・ケア」で全員回復するよ。</p><button class="primary" onclick="closeModal()">はじめる</button>`);S.seenHelp=true;save()}
+function help(){modal(`<h2>🏃 遊び方</h2><p>① 4月〜9月は練習メニューと重点項目を選んで選手を育てる<br>② 10月出雲・11月全日本・1月箱根が大きな大会<br>③ 編成画面で区間ごとに選手を入替（坂区間・長距離に注意）<br>④ レースは中継画面で観戦。ペース配分やスパート・失速で順位が前後する。速度変更・区間スキップ可能<br>⑤ 選手詳細から個人練習指示も出せる（チーム練習に追加で経験値。チームと同じ項目だと相乗効果で約1.7倍、違う項目でもその項目に経験値が入る。追加休養は疲労を追加回復）<br>⑥ 順位で賞金と評判が増え、卒業と新入生で翌年へ</p><p class="small">疲労が高いと故障しやすい。休養はチーム全体メニューの「休養・ケア」で全員回復するよ。</p><button class="primary" onclick="closeModal()">はじめる</button>`);S.seenHelp=true;save()}
 $('helpBtn').onclick=help;
 function train(){const[name,tkey,tpow]=MENUS[S.menu];let inj=[],personal=0,synergy=0,extraRest=0;
  const inc=v=>Math.floor(v)+(Math.random()<v%1?1:0);
@@ -250,67 +294,197 @@ function yearEnd(){const grad=S.runners.filter(r=>r.year>=4);S.runners=S.runners
  cands.map((c,i)=>`<p><button data-cand="${i}">${c.name} 総合${overall(c)} ⚡${I(c.spd)} 🫀${I(c.sta)} ⛰️${I(c.hill)}</button></p>`).join(''));
  let picked=0;document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{b.disabled=true;S.runners.push(cands[+b.dataset.cand]);picked++;
   if(picked>=2){while(S.runners.length<16)S.runners.push(mkRunner(Math.floor(Math.random()*NAMES.length),1));S.year++;S.mi=0;S.lineup={};save();closeModal();render();$('log').textContent='🌸 新シーズン開始！'}})}
-// Race
+// Race v6: live pace simulation with surges, slumps, pack running and overtakes
 let R=null,speed=1,paused=false,lastT=0;
+const gauss=()=> (Math.random()+Math.random()+Math.random()-1.5)*1.15; // approx N(0,0.66)
+function runnerProfile(ability,hillA,kickA,menA,staA){
+ // strategy: how this runner distributes effort over the section
+ const roll=Math.random();
+ const strat=roll<.3?'kick':roll<.55?'front':roll<.8?'even':'surge';
+ return{ability,hill:hillA,kick:kickA,men:menA,sta:staA,strat,
+  form:gauss()*2.2,            // condition on the day (ability points)
+  noise:0,energy:1,event:0,eventT:0};}
 function startRace(){const m=month(),d=raceDef(),lu=getLineup(m);
- const teams=[{name:S.uni,color:'#f59e0b',mine:true,runners:lu.map(id=>S.runners.find(r=>r.id===id))},
-  ...TEAMS.map((n,i)=>({name:n,color:COLORS[i%COLORS.length],strength:58+((i*7)%24)+S.rep*.06}))];
- teams.forEach(t=>{t.total=0;t.secTimes=d.secs.map((km,i)=>{let pace;
-   if(t.mine){const r=t.runners[i];pace=185-(sectionScore(r,i,m)-60)*1.15}
-   else pace=185-(t.strength+Math.random()*10-5-60)*1.15;
-   pace+=d.hills[i]*7;return km*Math.max(150,pace)*(0.995+Math.random()*.01)})});
- R={d,m,teams,sec:0,prog:0,log:[`🎙️ ${d.name}、スタートしました！`],done:false};
- show('race');beep(990);lastT=performance.now();requestAnimationFrame(tick)}
-function standings(){return R.teams.map(t=>({t,time:t.total+(R.done?0:R.prog*t.secTimes[R.sec])})).sort((a,b)=>a.time-b.time)}
+ const mine={name:S.uni,color:'#f59e0b',mine:true,runners:lu.map(id=>S.runners.find(r=>r.id===id))};
+ // rival strengths: spread out, shuffled so the same school is not always strongest
+ const strengths=TEAMS.map((_,i)=>63.8+i*0.62+S.rep*.02).sort(()=>Math.random()-.5);
+ const rivals=TEAMS.map((n,i)=>({name:n,color:COLORS[i%COLORS.length],strength:strengths[i]}));
+ const teams=[mine,...rivals];
+ teams.forEach(t=>{
+  t.sec=0;t.dist=0;t.doneKm=0;t.finishTime=null;t.secStartClock=0;t.rank=0;t.prevRank=0;
+  t.dispX=null;t.dispY=null;t.phase=Math.random()*6;
+  t.profiles=d.secs.map((km,i)=>{
+   if(t.mine){const r=t.runners[i];
+    return runnerProfile(sectionScore(r,i,m),r.hill,r.kick,r.men,r.sta)}
+   // each rival section has its own runner: ace sections and weak links
+   const ace=Math.random()<.14?5+Math.random()*4:0;
+   const ab=t.strength+gauss()*4.6+ace;
+   return runnerProfile(ab,ab+gauss()*7,ab+gauss()*7,ab+gauss()*6,ab+gauss()*6)});
+  t.pace=paceOf(t,0)});
+ R={d,m,teams,clock:0,log:[`🎙️ ${d.name}、スタートしました！序盤の位置取りに注目です。`],
+  done:false,lastLogAt:-99,leadName:null,myRank:0,announcedSec:0};
+ show('race');beep(990);lastT=performance.now();
+ $('comment').innerHTML=R.log.join('<br>');
+ requestAnimationFrame(tick)}
+function paceOf(t,prog){
+ const d=R.d,i=Math.min(t.sec,d.secs.length-1),pr=t.profiles[i],km=d.secs[i];
+ let ab=pr.ability+pr.form;
+ // pacing profile over the section
+ let f=1;
+ if(pr.strat==='front')f=prog<.25?.972:prog>.75?1.028:1.0;
+ else if(pr.strat==='kick')f=prog<.6?1.012:prog>.85?.955:.995;
+ else if(pr.strat==='surge')f=(prog>.35&&prog<.6)?.97:prog>.85?1.02:1.0;
+ else f=prog>.9?.98:1.0;
+ // kick ability sharpens the finish, stamina/mental limit the fade
+ if(prog>.85)f-=Math.max(0,pr.kick-65)*.0009;
+ if(prog>.7)f+=Math.max(0,68-pr.sta)*.0007*(prog-.7)*3;
+ if(d.hills[i])f+=d.hills[i]*(62-pr.hill)*.00055;   // hill sections reward hill aptitude
+ if(km>=17)f+=(62-pr.sta)*.00035;
+ f+=pr.noise;                       // wandering pace (surges / slumps)
+ f+= (1-pr.energy)*.014;             // fading as energy drains
+ return Math.max(152,(184-(ab-60)*0.58)*f)}
+function totalDist(t){return t.doneKm+t.dist}
+function standings(){return [...R.teams].sort((a,b)=>
+ (a.finishTime!==null&&b.finishTime!==null)?a.finishTime-b.finishTime:
+ a.finishTime!==null?-1:b.finishTime!==null?1:totalDist(b)-totalDist(a))}
+function simStep(dtRace){
+ R.clock+=dtRace;
+ const stBefore=standings();
+ R.teams.forEach(t=>{
+  if(t.finishTime!==null)return;
+  const d=R.d,i=t.sec,km=d.secs[i],pr=t.profiles[i],prog=t.dist/km;
+  // pace noise: mean-reverting random walk, calmer with high mental
+  const vol=.0016*(1.25-pr.men/130);
+  pr.noise+= (Math.random()-.5)*vol*dtRace*.55 - pr.noise*dtRace*.012;
+  pr.noise=Math.max(-.035,Math.min(.04,pr.noise));
+  // occasional surge / slump events
+  pr.eventT-=dtRace;
+  if(pr.eventT<=0&&Math.random()<dtRace*.0016){
+   pr.event=Math.random()<.5?-.022:.026;pr.eventT=120+Math.random()*240;
+   if(t.mine)logRace(pr.event<0?`🔥 ${t.runners[i].name}、ペースアップ！集団から抜け出します！`:`💦 ${t.runners[i].name}、少し苦しくなってきたか…`)}
+  if(pr.eventT<=0)pr.event=0;
+  // pack effect: drafting behind a nearby runner helps, leading costs a little
+  let pack=0;const myD=totalDist(t);
+  for(const o of R.teams){if(o===t||o.finishTime!==null)continue;const gap=totalDist(o)-myD;
+   if(gap>0&&gap<.03){pack=-.004*(0.6+pr.men/120);break}}
+  if(stBefore[0]===t&&R.teams.some(o=>o!==t&&o.finishTime===null&&myD-totalDist(o)<.04))pack+=.0025;
+  const pace=paceOf(t,prog)*(1+pr.event+pack);
+  t.pace=pace;
+  pr.energy=Math.max(.35,pr.energy-dtRace/(km*pace)* (pace<172?.85:.6));
+  t.dist+=dtRace/pace;t.phase+=dtRace/pace*1000/2.1; // stride phase from distance
+  if(t.dist>=km){ // tasuki exchange / finish
+   const over=t.dist-km;t.doneKm+=km;t.dist=0;
+   const secTime=R.clock-t.secStartClock-over*pace;
+   if(t.mine)logRace(`🎽 ${i+1}区 ${t.runners[i].name} ${fmtT(secTime)} で中継！`);
+   if(i>=d.secs.length-1){t.finishTime=R.clock-over*pace;t.dist=0}
+   else{t.sec++;t.secStartClock=R.clock-over*pace;t.dist=over;
+    if(t.mine&&R.m===1&&t.sec===5)logRace('🌅 往路終了。復路は芦ノ湖からスタートです！')}}});
+ // rank changes -> commentary (throttled)
+ const st=standings();
+ st.forEach((t,idx)=>{t.prevRank=t.rank||idx+1;t.rank=idx+1});
+ const lead=st[0];
+ if(R.leadName&&lead.name!==R.leadName&&!R.done)
+  logRace(`📣 先頭交代！${lead.name}がトップに立ちました！`);
+ R.leadName=lead.name;
+ const me=R.teams[0];
+ if(me.rank!==R.myRank&&R.myRank!==0&&!R.done&&me.finishTime===null)
+  logRace(me.rank<R.myRank?`⬆️ ${S.uni}、${me.rank}位に浮上！`:`⬇️ ${S.uni}、${me.rank}位に後退…`);
+ R.myRank=me.rank;
+ if(R.teams.every(t=>t.finishTime!==null)&&!R.done){R.done=true;raceResult(standings())}
+}
+function logRace(msg){if(R.clock-R.lastLogAt<25&&!msg.startsWith('🎽'))return;
+ R.lastLogAt=R.clock;R.log.unshift(msg);$('comment').innerHTML=R.log.slice(0,6).join('<br>')}
 function tick(now){if(!R)return;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
- if(!paused&&!R.done){R.prog+=dt*speed/14; // 1区間約14秒
-  if(R.prog>=1){finishSection()}}
+ if(!paused&&!R.done){let remain=dt*speed*260; // race-seconds per real second at x1
+  while(remain>0&&!R.done){const step=Math.min(6,remain);simStep(step);remain-=step}}
  drawRace();if(R&&!R.done)requestAnimationFrame(tick)}
-function finishSection(){const i=R.sec;R.teams.forEach(t=>t.total+=t.secTimes[i]);
- const st=[...R.teams].sort((a,b)=>a.total-b.total);const myRank=st.findIndex(t=>t.mine)+1;
- const myRunner=R.teams[0].runners[i];
- R.log.unshift(`🎽 ${i+1}区終了。${S.uni}は${myRank}位（${myRunner.name} ${fmtT(R.teams[0].secTimes[i])}）。先頭は${st[0].name}。`);
- if(i>=R.d.secs.length-1){R.done=true;raceResult(st)}else{R.sec++;R.prog=0;
-  if(R.m===1&&R.sec===5)R.log.unshift('🌅 往路終了。明日は復路、芦ノ湖からスタートです！')}
- $('comment').innerHTML=R.log.slice(0,6).join('<br>')}
-function raceResult(st){const rank=st.findIndex(t=>t.mine)+1;const prize=Math.max(20,320-rank*28);S.funds+=prize;S.rep=Math.max(0,Math.min(100,S.rep+(13-rank)));
- S.history.push(`${S.year}年目 ${R.d.name} ${rank}位 ${fmtT(R.teams[0].total)}`);
+function raceResult(st){const rank=st.findIndex(t=>t.mine)+1;const prize=Math.max(20,320-rank*28);
+ S.funds+=prize;S.rep=Math.max(0,Math.min(100,S.rep+(13-rank)));
+ S.history.push(`${S.year}年目 ${R.d.name} ${rank}位 ${fmtT(R.teams[0].finishTime)}`);
  R.teams[0].runners.forEach(r=>{r.fatigue=Math.min(100,I(r.fatigue)+30)});
  save();beep(1180);drawRace();
- modal(`<h2>${R.d.icon} ${R.d.name} 結果</h2><p style="font-size:22px"><b>${S.uni} ${rank}位</b> ${fmtT(R.teams[0].total)}</p><p>賞金 +${prize}万円 ／ 評判 ${I(S.rep)}</p><table>${st.map((t,i)=>`<tr><td>${i+1}位</td><td>${t.name}</td><td>${fmtT(t.total)}</td></tr>`).join('')}</table><p><button class="primary" id="afterRace">チームに戻る</button></p>`);
+ modal(`<h2>${R.d.icon} ${R.d.name} 結果</h2><p style="font-size:22px"><b>${S.uni} ${rank}位</b> ${fmtT(R.teams[0].finishTime)}</p><p>賞金 +${prize}万円 ／ 評判 ${I(S.rep)}</p><table>${st.map((t,i)=>`<tr><td>${i+1}位</td><td>${t.name}</td><td>${fmtT(t.finishTime)}</td></tr>`).join('')}</table><p><button class="primary" id="afterRace">チームに戻る</button></p>`);
  $('afterRace').onclick=()=>{closeModal();R=null;advanceMonth();show('home')}}
 function drawRace(){const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
- // sky, mountains, sea, road
- x.fillStyle='#8fd3f4';x.fillRect(0,0,W,H*.45);x.fillStyle='#5b7fa6';
- for(let i=0;i<6;i++){x.beginPath();x.moveTo(i*190-40,H*.45);x.lineTo(i*190+70,H*.16);x.lineTo(i*190+180,H*.45);x.fill()}
- x.fillStyle='#6b8f4e';x.fillRect(0,H*.45,W,H*.13);x.fillStyle='#4b4b4b';x.fillRect(0,H*.58,W,H*.42);
- x.strokeStyle='#fff';x.setLineDash([24,18]);x.lineWidth=4;x.beginPath();x.moveTo(0,H*.79);x.lineTo(W,H*.79);x.stroke();x.setLineDash([]);
+ const scroll=R?totalDist(standings()[0])*1000:0; // metres, drives background flow
+ // sky + distant mountains (slow parallax)
+ x.fillStyle='#8fd3f4';x.fillRect(0,0,W,H*.42);
+ x.fillStyle='#5b7fa6';
+ for(let i=-1;i<7;i++){const mx=i*190-((scroll*.04)%190);
+  x.beginPath();x.moveTo(mx-40,H*.42);x.lineTo(mx+70,H*.14);x.lineTo(mx+180,H*.42);x.fill()}
+ // buildings / trees / spectators (mid parallax)
+ x.fillStyle='#6b8f4e';x.fillRect(0,H*.42,W,H*.16);
+ for(let i=-1;i<14;i++){const bx=i*86-((scroll*.35)%86);
+  if(i%3===0){x.fillStyle='#9db4c8';x.fillRect(bx,H*.42-34-((i*37)%26),44,60);
+   x.fillStyle='#cfe3f2';for(let wy=0;wy<3;wy++)for(let wx=0;wx<3;wx++)x.fillRect(bx+6+wx*13,H*.42-28-((i*37)%26)+wy*14,7,8)}
+  else{x.fillStyle='#4e7a3a';x.beginPath();x.arc(bx+20,H*.42-16,17,0,7);x.fill();
+   x.fillStyle='#6b4a2b';x.fillRect(bx+17,H*.42-6,6,14)}}
+ // crowd dots along the road
+ for(let i=0;i<70;i++){const cx=(i*53-((scroll*.8)%53)+W)%W;
+  x.fillStyle=['#e11d48','#f59e0b','#2563eb','#fff','#16a34a'][i%5];
+  x.beginPath();x.arc(cx,H*.565+((i*29)%10),3.2,0,7);x.fill()}
+ // road with moving dashes
+ x.fillStyle='#4b4b4b';x.fillRect(0,H*.58,W,H*.42);
+ x.strokeStyle='#f5f5f5';x.lineWidth=3;x.setLineDash([26,20]);x.lineDashOffset=-(scroll%46);
+ x.beginPath();x.moveTo(0,H*.60);x.lineTo(W,H*.60);x.stroke();
+ x.beginPath();x.moveTo(0,H*.965);x.lineTo(W,H*.965);x.stroke();x.setLineDash([]);
  if(!R){x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('大会の月にレース開始',30,60);return}
- const st=standings(),lead=st[0].time;
- $('raceInfo').textContent=`${R.d.icon} ${R.d.name} ${R.sec+1}区 / ${R.d.secs.length}区間 ${R.m===1?(R.sec<5?'往路':'復路'):''}`;
- $('standings').innerHTML=st.map((s,i)=>`<div style="${s.t.mine?'color:#fbbf24;font-weight:800':''}">${i+1}. ${s.t.name} ${i?'＋'+Math.round(s.time-lead)+'秒':fmtT(s.time)}</div>`).join('');
- const tNow=performance.now()/1000;
- st.forEach((s,rank)=>{const gap=s.time-lead;const px=W*.72-gap*2.2;if(px<-60)return;
-  const lane=H*.63+(rank%6)*H*.055, bob=Math.abs(Math.sin(tNow*9+rank))*5;
-  drawRunner(x,px,lane-bob,s.t.color,s.t.mine,tNow*9+rank);
-  x.fillStyle=s.t.mine?'#fbbf24':'#fff';x.font=(s.t.mine?'bold 15px':'12px')+' sans-serif';
-  x.fillText(`${rank+1} ${s.t.name}`,Math.max(4,px-28),lane-44)});
- // tasuki exchange zone
- x.fillStyle='#ffffffcc';x.font='bold 14px sans-serif';x.fillText('🎽 中継所まで '+(R.d.secs[R.sec]*(1-R.prog)).toFixed(1)+'km',14,26);
+ const st=standings(),lead=st[0],me=R.teams[0];
+ const leadD=totalDist(lead);
+ $('raceInfo').textContent=`${R.d.icon} ${R.d.name} ${Math.min(me.sec+1,R.d.secs.length)}区 / ${R.d.secs.length}区間 ${R.m===1?(me.sec<5?'往路':'復路'):''} ／ ${me.rank}位`;
+ $('standings').innerHTML=st.map((t,i)=>{
+  const gap=t.finishTime!==null?'+'+Math.round(t.finishTime-st[0].finishTime)+'秒':
+   i===0?fmtT(R.clock):'+'+Math.round((leadD-totalDist(t))*1000/(1000/t.pace))+'秒';
+  const arrow=t.prevRank&&t.rank<t.prevRank?' <span style="color:#4ade80">▲</span>':t.prevRank&&t.rank>t.prevRank?' <span style="color:#fca5a5">▼</span>':'';
+  return `<div style="${t.mine?'color:#fbbf24;font-weight:800':''}">${i+1}. ${t.name}${arrow} <span class="small">${Math.min(t.sec+1,R.d.secs.length)}区 ${gap}</span></div>`}).join('');
+ // camera: keep the player team in frame, leader toward the right
+ const refD=Math.max(leadD-.55,totalDist(me)+.12);
+ const pxPerM=W/650;
+ [...st].reverse().forEach(t=>{
+  const gapM=(refD-totalDist(t))*1000;
+  const tx=W*.86-gapM*pxPerM;
+  const lane=H*.66+((t.rank-1)%6)*H*.052;
+  if(t.dispX===null){t.dispX=tx;t.dispY=lane}
+  t.dispX+=(tx-t.dispX)*.12;t.dispY+=(lane-t.dispY)*.08;
+  if(t.dispX<-70||t.dispX>W+70){ // off-screen marker
+   x.fillStyle=t.mine?'#fbbf24':'#ffffffaa';x.font='bold 12px sans-serif';
+   x.fillText(`${t.rank}位 ${t.name} ${t.dispX<0?'◀':'▶'}`,t.dispX<0?6:W-150,H*.63+((t.rank-1)%6)*H*.052);return}
+  const lean=Math.max(-.06,Math.min(.16,(178-t.pace)*.006));
+  drawRunner(x,t.dispX,t.dispY,t.color,t.mine,t.phase,lean);
+  x.fillStyle=t.mine?'#fbbf24':'#fff';x.font=(t.mine?'bold 15px':'12px')+' sans-serif';
+  x.fillText(`${t.rank} ${t.name}`,Math.max(4,t.dispX-30),t.dispY-46)});
+ x.fillStyle='#ffffffdd';x.font='bold 14px sans-serif';
+ const remainKm=Math.max(0,R.d.secs[Math.min(me.sec,R.d.secs.length-1)]-me.dist);
+ x.fillText(`🎽 ${S.uni} 中継所まで ${remainKm.toFixed(1)}km ／ 先頭と ${Math.max(0,Math.round((leadD-totalDist(me))*1000))}m`,14,26);
 }
-function drawRunner(x,px,py,color,mine,ph){const s=mine?1.25:1;x.save();x.translate(px,py);x.scale(s,s);
- x.fillStyle='#0005';x.beginPath();x.ellipse(0,26,18,4,0,0,7);x.fill();
- x.strokeStyle='#f2c09a';x.lineWidth=5;x.lineCap='round';
- const a=Math.sin(ph)*14,b=Math.sin(ph+Math.PI)*14;
- x.beginPath();x.moveTo(0,8);x.lineTo(a,26);x.moveTo(0,8);x.lineTo(b,26);x.stroke(); // legs
- x.strokeStyle=color;x.lineWidth=8;x.beginPath();x.moveTo(-2,-14);x.lineTo(2,9);x.stroke(); // torso/uniform
- x.strokeStyle='#f2c09a';x.lineWidth=4;x.beginPath();x.moveTo(0,-10);x.lineTo(b*.7,2);x.moveTo(0,-10);x.lineTo(a*.7,2);x.stroke(); // arms
- x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(-6,-16);x.lineTo(4,8);x.stroke(); // tasuki
- x.fillStyle='#f2c09a';x.beginPath();x.arc(3,-22,8,0,7);x.fill();
- x.fillStyle='#222';x.beginPath();x.arc(1,-25,8,Math.PI,0);x.fill();x.restore()}
+function drawRunner(x,px,py,color,mine,ph,lean){const s=mine?1.3:1.05;
+ const bob=Math.abs(Math.sin(ph))*4.5;
+ x.save();x.translate(px,py-bob);x.scale(s,s);x.rotate(lean||0);
+ x.fillStyle='#0005';x.beginPath();x.ellipse(0,27+bob,17,3.6,0,0,7);x.fill();
+ const sw=Math.sin(ph),sw2=Math.sin(ph+Math.PI);
+ // legs: thigh + shin with knee bend, feet cycle
+ x.strokeStyle='#e8b48c';x.lineWidth=5;x.lineCap='round';
+ [[sw,Math.max(0,-sw)], [sw2,Math.max(0,-sw2)]].forEach(([a,bend])=>{
+  const kx=a*11,ky=16-Math.abs(a)*3,fx=a*17-bend*7,fy=27-bend*9;
+  x.beginPath();x.moveTo(0,7);x.lineTo(kx,ky);x.lineTo(fx,fy);x.stroke();
+  x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx+6,fy);x.stroke();
+  x.strokeStyle='#e8b48c';x.lineWidth=5});
+ // shorts + torso (uniform)
+ x.fillStyle=color;x.fillRect(-6,2,12,8);
+ x.lineWidth=9;x.strokeStyle=color;x.beginPath();x.moveTo(-2,-15);x.lineTo(1,5);x.stroke();
+ // arms pumping opposite to legs
+ x.strokeStyle='#e8b48c';x.lineWidth=4;
+ [[sw2],[sw]].forEach(([a])=>{const ex=a*10,ey=-4+Math.abs(a)*2;
+  x.beginPath();x.moveTo(-1,-12);x.lineTo(ex*.6,ey+4);x.lineTo(ex+3,ey-3);x.stroke()});
+ // tasuki sash
+ x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.moveTo(-7,-17);x.lineTo(5,6);x.stroke();
+ // head + hair
+ x.fillStyle='#f2c09a';x.beginPath();x.arc(3,-23,7.5,0,7);x.fill();
+ x.fillStyle='#222';x.beginPath();x.arc(1.5,-26,7.5,Math.PI*.95,Math.PI*2.05);x.fill();
+ x.restore()}
 $('speedBtn').onclick=()=>{speed=speed>=4?1:speed*2;$('speedBtn').textContent='速度 ×'+speed};
 $('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ 再開':'⏸ 一時停止';lastT=performance.now();if(!paused&&R)requestAnimationFrame(tick)};
-$('skipBtn').onclick=()=>{if(R&&!R.done){R.prog=1;finishSection();drawRace()}};
+$('skipBtn').onclick=()=>{if(R&&!R.done){const me=R.teams[0],sec0=me.sec;let guard=0;while(!R.done&&me.sec===sec0&&me.finishTime===null&&guard++<3000)simStep(10);drawRace()}};
 $('doBtn').onclick=()=>{if(raceDef())startRace();else train()};
 render();drawRace();if(!S.seenHelp)help();
 </script></body></html>
