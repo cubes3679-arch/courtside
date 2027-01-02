@@ -1,32 +1,40 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>駅伝育成ゲーム v1</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#0b1e33;color:#fff}
-button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:7px 12px;background:#1d4e79;color:#fff}button:hover{filter:brightness(1.2)}button:disabled{opacity:.4}
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>駅伝育成ゲーム v2</title>
+<style>*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#0e2238;color:#eef4fa}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:6px 11px;background:#1c4568;color:#eef4fa}button:hover{filter:brightness(1.18)}button:disabled{opacity:.4}
+select,input{font:inherit;background:#fff;color:#12283f;border:0;border-radius:8px;padding:6px 8px}
 #app{height:100dvh;display:flex;flex-direction:column}
-header{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:linear-gradient(90deg,#08203a,#14507e);white-space:nowrap;overflow:hidden}
-header b{font-size:17px}.pill{background:#ffffff22;border-radius:999px;padding:3px 9px;font-size:12px}header .sp{flex:1}
-nav{display:flex;gap:6px}nav button.on{background:#f59e0b;color:#111;font-weight:700}
-main{flex:1;min-height:0;padding:8px}.view{display:none;height:100%}.view.on{display:flex;gap:8px}
-.panel{background:#102c47;border:1px solid #ffffff22;border-radius:14px;padding:10px;min-height:0}
-h2{margin:0 0 8px;font-size:17px}h3{margin:6px 0;font-size:14px}.small{font-size:12px;opacity:.85}
-.cal{display:flex;gap:4px;margin:8px 0}.cal div{flex:1;text-align:center;background:#ffffff14;border-radius:8px;padding:5px 1px;font-size:11px}.cal .now{background:#f59e0b;color:#111;font-weight:800}.cal .big{outline:2px solid #38bdf8}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.card{background:#173a5c;border:2px solid transparent;border-radius:12px;padding:9px;text-align:left;height:auto}.card.sel{border-color:#fbbf24;background:#274b73}.card b{display:block;font-size:15px}
-.primary{background:#f59e0b;color:#111;font-weight:800;font-size:16px;padding:11px 18px}
-table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;border-bottom:1px solid #ffffff1c;text-align:left}tr.sel{background:#f59e0b55}
-.scroll{overflow:auto;min-height:0}.grade{font-weight:900}.S{color:#fde047}.A{color:#4ade80}.B{color:#38bdf8}.C{color:#e2e8f0}.D{color:#fca5a5}
-.bar{height:6px;background:#ffffff22;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#38bdf8}
-#raceWrap{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}canvas{width:100%;flex:1;min-height:0;background:linear-gradient(#87ceeb 0 45%,#7a9a5b 45% 58%,#555 58%);border-radius:14px}
-#stand{width:250px;flex:0 0 250px}#comment{height:54px;overflow:auto;background:#071627;border-radius:10px;padding:7px;font-size:13px}
-.slot{display:flex;justify-content:space-between;width:100%;margin:4px 0;text-align:left}.slot.sel{outline:3px solid #fbbf24}
-#rotate{display:none;position:fixed;inset:0;background:#08203af2;z-index:50;align-items:center;justify-content:center;text-align:center;padding:24px}
+header{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:8px;padding:4px 12px;background:#0a1a2c;white-space:nowrap;overflow:hidden}
+header b{font-size:16px}.pill{background:#ffffff1a;border-radius:999px;padding:3px 9px;font-size:12px}header .sp{flex:1}
+nav{display:flex;gap:4px}nav button{background:transparent;color:#b9cbdd}nav button.on{background:#f5a623;color:#14232f;font-weight:700}
+main{flex:1;min-height:0;padding:10px}.view{display:none;height:100%}.view.on{display:flex;gap:10px}
+.panel{background:#132e49;border-radius:12px;padding:12px;min-height:0}
+h2{margin:0 0 8px;font-size:16px}h3{margin:10px 0 5px;font-size:13px;color:#b9cbdd}.small{font-size:12px;color:#b9cbdd}
+.cal{display:flex;gap:4px;margin:8px 0}.cal div{flex:1;text-align:center;background:#ffffff10;border-radius:8px;padding:5px 1px;font-size:11px;color:#b9cbdd}.cal .now{background:#f5a623;color:#14232f;font-weight:800}.cal .big{outline:1.5px solid #4db6e2}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.card{background:#1a3a5a;border:2px solid transparent;border-radius:10px;padding:9px;text-align:left;color:#eef4fa}.card.sel{border-color:#f5a623}.card b{display:block;font-size:14px}
+.primary{background:#f5a623;color:#14232f;font-weight:800;font-size:15px;padding:10px 18px}
+.scroll{overflow:auto;min-height:0}.grade{font-weight:900}.S{color:#fde047}.A{color:#4ade80}.B{color:#4db6e2}.C{color:#dbe7f2}.D{color:#fca5a5}
+.bar{height:6px;background:#ffffff1f;border-radius:99px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:#4db6e2}
+.badge{display:inline-block;background:#f5a623;color:#14232f;font-weight:800;font-size:11px;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.badge.off{background:#ffffff1a;color:#8fa9bf;font-weight:600}
+.skill{display:inline-block;background:#ffffff14;border-radius:999px;padding:2px 9px;font-size:12px;color:#eef4fa}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.toolbar label{font-size:12px;color:#b9cbdd}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.rcard{background:#1a3a5a;border:2px solid transparent;border-radius:10px;padding:8px 10px;text-align:left;color:#eef4fa;width:100%}
+.rcard.sel{border-color:#f5a623}.rcard .nm{font-weight:800;font-size:14px}
+.abrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:#b9cbdd}.abrow b{color:#eef4fa}
+.abline{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}.abline .lb{width:104px;flex:0 0 104px}.abline .vl{width:52px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;border-bottom:1px solid #ffffff14;text-align:left}
+#raceWrap{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}canvas{width:100%;flex:1;min-height:0;background:linear-gradient(#87ceeb 0 45%,#7a9a5b 45% 58%,#555 58%);border-radius:12px}
+#stand{width:240px;flex:0 0 240px}#comment{height:52px;overflow:auto;background:#0a1a2c;border-radius:10px;padding:7px;font-size:13px}
+.slot{display:flex;justify-content:space-between;align-items:center;width:100%;margin:4px 0;text-align:left;background:#1a3a5a}.slot.sel{outline:2.5px solid #f5a623}
+#rotate{display:none;position:fixed;inset:0;background:#0a1a2cf2;z-index:50;align-items:center;justify-content:center;text-align:center;padding:24px}
 @media(orientation:portrait){#rotate{display:flex}}
-.modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center}.modal.on{display:flex}.modal .box{background:#123453;border-radius:16px;padding:18px;max-width:640px;width:92%;max-height:92dvh;overflow:auto}
-input{background:#fff;color:#111;border:0;border-radius:8px;padding:7px}
-@media(max-height:430px){header{height:40px;flex-basis:40px}main{padding:5px}.panel{padding:7px}h2{font-size:15px;margin-bottom:4px}.card{padding:6px}td,th{padding:2px 4px}}
+.modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center}.modal.on{display:flex}.modal .box{background:#132e49;border-radius:14px;padding:18px;max-width:640px;width:92%;max-height:92dvh;overflow:auto}
+@media(max-height:430px){header{height:38px;flex-basis:38px}main{padding:6px}.panel{padding:8px}h2{font-size:14px;margin-bottom:4px}.card{padding:6px}.rcard{padding:6px 8px}}
 </style></head><body>
 <div id="rotate"><div><h1>📱↔️ 横画面で遊んでね</h1><p>駅伝の中継画面は横画面前提だよ。端末を横向きにしてね。</p><button onclick="document.getElementById('rotate').style.display='none'">このまま続ける</button></div></div>
 <div id="app">
-<header><b>🏃 駅伝育成 <span class="pill">v1</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
+<header><b>🏃 駅伝育成 <span class="pill">v2</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
 <nav><button data-v="home" class="on">ホーム</button><button data-v="roster">選手</button><button data-v="lineup">編成</button><button data-v="race">レース</button></nav>
 <button id="soundBtn">🔊</button><button id="fsBtn">⛶ 全画面</button></header>
 <main>
@@ -39,7 +47,14 @@ input{background:#fff;color:#111;border:0;border-radius:8px;padding:7px}
  <div id="log" class="small" style="margin-top:7px"></div></div>
  <div class="panel scroll" style="flex:1"><h2>主力選手</h2><div id="topList"></div><h3>三大大会</h3><div class="small">🍂 出雲駅伝（10月・6区間）<br>🏯 全日本大学駅伝（11月・8区間）<br>🎍 箱根駅伝（1月・10区間 往路/復路）</div><h3>戦績</h3><div id="history" class="small"></div></div>
 </section>
-<section class="view" id="v-roster"><div class="panel scroll" style="flex:1.5"><h2>選手一覧（タップで詳細）</h2><div id="roster"></div></div>
+<section class="view" id="v-roster"><div class="panel" style="flex:1.6;display:flex;flex-direction:column"><h2>選手一覧（タップで詳細）</h2>
+<div class="toolbar">
+<label>学年 <select id="fYear"><option value="0">すべて</option><option value="1">1年</option><option value="2">2年</option><option value="3">3年</option><option value="4">4年</option></select></label>
+<label>編成 <select id="fLineup"><option value="all">すべて</option><option value="in">編成入り</option><option value="out">控え</option></select></label>
+<label>状態 <select id="fState"><option value="all">すべて</option><option value="ok">出場可</option><option value="inj">故障中</option><option value="tired">疲労70+</option></select></label>
+<label>並び替え <select id="sortKey"><option value="overall">総合</option><option value="spd">⚡スピード</option><option value="sta">🫀スタミナ</option><option value="hill">⛰️坂適性</option><option value="kick">🔥ラスト</option><option value="men">🧠メンタル</option><option value="year">学年</option><option value="fatigue">疲労</option><option value="cond">調子</option></select></label>
+<button id="sortDir">▼ 高い順</button><span class="small" id="rosterCount"></span></div>
+<div class="scroll" id="roster"></div></div>
 <div class="panel" style="flex:1" id="detail"><h2>選手詳細</h2><p class="small">選手を選んでね。</p></div></section>
 <section class="view" id="v-lineup"><div class="panel scroll" style="flex:1"><h2 id="lineupTitle"></h2><p class="small">区間をタップ→選手をタップで入替。坂区間は坂適性、長い区間はスタミナが効くよ。</p><div id="slots"></div><button id="autoBtn">✨ おすすめ編成</button></div>
 <div class="panel scroll" style="flex:1.2"><h2>選手を選ぶ</h2><div id="lineupRoster"></div></div></section>
@@ -51,6 +66,8 @@ input{background:#fff;color:#111;border:0;border-radius:8px;padding:7px}
 <script>
 const $=id=>document.getElementById(id), KEY='ekiden.v1';
 const AB=[['spd','⚡スピード'],['sta','🫀スタミナ'],['hill','⛰️坂適性'],['kick','🔥ラスト'],['men','🧠メンタル']];
+const AB_DESC={spd:'短い区間と序盤のペースに効く',sta:'長い区間で最後まで粘れる',hill:'坂区間（箱根5区・6区など）で強い',kick:'区間終盤のスパートに効く',men:'集団走やプレッシャーに強い'};
+const SKILL_INFO={'粘り腰':'🫀 スタミナ系。長い区間でペースが落ちにくい。','坂の鬼':'⛰️ 坂区間で本領発揮。箱根の山登り・山下りに最適。','ラストスパート':'🔥 区間終盤に一気に加速。接戦の区間に強い。','集団走の達人':'🧠 集団の中で力を温存できる。序盤区間向き。','雨に強い':'🌧️ 悪天候でも調子を崩しにくい安定型。'};
 const MENUS=[['距離走','sta',8,'スタミナ中心・疲労中'],['スピード練習','spd',8,'スピード中心・疲労中'],['坂道ダッシュ','hill',9,'坂適性中心・疲労大'],['ラスト勝負','kick',8,'ラスト中心・疲労中'],['メンタル強化','men',7,'メンタル中心・疲労小'],['休養・ケア','heal',0,'疲労回復・故障予防']];
 const RACES={10:{name:'出雲駅伝',icon:'🍂',secs:[8,5.8,8.5,6.2,6.4,10.2],hills:[0,0,1,0,0,1]},11:{name:'全日本大学駅伝',icon:'🏯',secs:[9.5,11.1,11.9,11.8,12.4,12.8,17,19.7],hills:[0,0,0,1,0,0,1,0]},1:{name:'箱根駅伝',icon:'🎍',secs:[21.3,23.1,21.4,20.9,20.8,20.8,21.3,21.4,23.1,23],hills:[0,1,0,0,3,3,0,1,0,0]}};
 const MONTHS=[4,5,6,7,8,9,10,11,12,1];
@@ -69,8 +86,21 @@ const fmtT=s=>{s=Math.round(s);return Math.floor(s/3600)+':'+String(Math.floor(s
 let sound=true,AC;function beep(f=660){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.12)}catch(e){}}
 function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));$('v-'+v).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+['fYear','fLineup','fState','sortKey'].forEach(id=>{$(id).onchange=()=>{F.year=+$('fYear').value;F.lineup=$('fLineup').value;F.state=$('fState').value;F.sort=$('sortKey').value;render()}});
+$('sortDir').onclick=()=>{F.dir*=-1;$('sortDir').textContent=F.dir<0?'▼ 高い順':'▲ 低い順';render()};
 $('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){alert('全画面にできない場合は端末を横向きにしてね')}};
 $('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊':'🔇'};
+function lineupMap(){const m=currentRaceMonth();const lu=getLineup(m);const map={};lu.forEach((id,i)=>map[id]=i+1);return{map,m,name:RACES[m].name}}
+function lineupBadge(r){const{map,name}=lineupMap();return map[r.id]?`<span class="badge">🎽 ${name} ${map[r.id]}区</span>`:'<span class="badge off">控え</span>'}
+function abChips(r){return '<div class="abrow">'+AB.map(([k,l])=>`<span>${l.split(' ')[0]} <span class="grade ${grade(r[k])}">${grade(r[k])}</span><b>${r[k]}</b></span>`).join('')+'</div>'}
+function runnerCard(r,extra=''){return `<button class="rcard" data-id="${r.id}"><span class="nm">${r.name}</span> <span class="small">${r.year}年</span> ${lineupBadge(r)} ${r.injured?'<span class="badge off">🩹故障中</span>':''}<span style="float:right">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> <b>${overall(r)}</b></span>${abChips(r)}<div class="small" style="margin-top:3px">疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)} ／ <span class="skill">✨${r.skill}</span>${extra}</div></button>`}
+let F={year:0,lineup:'all',state:'all',sort:'overall',dir:-1},selId=null;
+function filteredRunners(){const{map}=lineupMap();let list=S.runners.filter(r=>
+ (!F.year||r.year===F.year)&&
+ (F.lineup==='all'||(F.lineup==='in')===!!map[r.id])&&
+ (F.state==='all'||(F.state==='inj'&&r.injured)||(F.state==='ok'&&!r.injured)||(F.state==='tired'&&r.fatigue>=70)));
+ const val=r=>F.sort==='overall'?overall(r):r[F.sort];
+ return list.sort((a,b)=>(val(a)-val(b))*F.dir)}
 function runnerRow(r,extra=''){return `<tr data-id="${r.id}"><td><b>${r.name}</b><br><span class="small">${r.year}年 ${r.injured?'🩹故障中':''}</span></td><td>総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> ${overall(r)}</td>${AB.map(([k,l])=>`<td title="${l}"><span class="grade ${grade(r[k])}">${grade(r[k])}</span>${r[k]}</td>`).join('')}<td>疲労${Math.round(r.fatigue)}<br>調子${Math.round(r.cond)}</td>${extra}</tr>`}
 function render(){
  $('hDate').textContent=`${S.year}年目 ${month()}月`; $('hFunds').textContent=`💰 ${S.funds}万円`; $('hRep').textContent=`⭐ 評判 ${S.rep}`;
@@ -83,28 +113,28 @@ function render(){
  $('focusBtns').innerHTML=AB.map(([k,l])=>`<button data-focus="${k}" style="${S.focus===k?'background:#f59e0b;color:#111':''}">${l}</button>`).join(' ');
  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focus=b.dataset.focus;save();render()});
  $('doBtn').textContent=rd?`${rd.icon} ${rd.name}へ出場`:'▶ 練習を実行して翌月へ';
- $('topList').innerHTML='<table>'+[...S.runners].sort((a,b)=>overall(b)-overall(a)).slice(0,6).map(r=>runnerRow(r)).join('')+'</table>';
+ $('topList').innerHTML='<div class="rgrid" style="grid-template-columns:1fr">'+[...S.runners].sort((a,b)=>overall(b)-overall(a)).slice(0,5).map(r=>runnerCard(r)).join('')+'</div>';
+ document.querySelectorAll('#topList .rcard').forEach(c=>c.onclick=()=>{show('roster');detail(c.dataset.id)});
  $('history').innerHTML=S.history.slice(-8).reverse().join('<br>')||'まだ戦績なし';
- $('roster').innerHTML='<table><tr><th>選手</th><th>総合</th>'+AB.map(([,l])=>`<th>${l.slice(0,3)}</th>`).join('')+'<th>状態</th></tr>'+S.runners.map(r=>runnerRow(r)).join('')+'</table>';
- document.querySelectorAll('#roster tr[data-id]').forEach(tr=>tr.onclick=()=>detail(tr.dataset.id));
+ const list=filteredRunners();
+ $('rosterCount').textContent=list.length+'人';
+ $('roster').innerHTML=list.length?'<div class="rgrid">'+list.map(r=>runnerCard(r)).join('')+'</div>':'<p class="small">条件に合う選手がいないよ。</p>';
+ document.querySelectorAll('#roster .rcard').forEach(c=>{c.classList.toggle('sel',String(selId)===c.dataset.id);c.onclick=()=>detail(c.dataset.id)});
  renderLineup();
 }
-function detail(id){const r=S.runners.find(x=>String(x.id)===String(id));if(!r)return;
- $('detail').innerHTML=`<h2>${r.name}（${r.year}年）</h2><p class="small">スキル: <b>${r.skill}</b> ／ 疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)} ${r.injured?'／ 🩹故障中（あと'+r.injured+'か月）':''}</p>`+
- AB.map(([k,l])=>`<p>${l} <span class="grade ${grade(r[k])}">${grade(r[k])}</span> ${r[k]}<span class="bar"><i style="width:${r[k]}%"></i></span></p>`).join('')+
- `<p class="small">適性: ${r.hill>=70?'⛰️坂区間向き':r.sta>=70?'🫀長距離向き':r.spd>=70?'⚡短い区間向き':'バランス型'}</p>`}
-let selSlot=0;
-function currentRaceMonth(){return raceDef()?month():(S.mi<6?10:S.mi<7?11:1)}
-function getLineup(m){const n=RACES[m].secs.length;if(!S.lineup[m]||S.lineup[m].length!==n){const sorted=[...S.runners].filter(r=>!r.injured).sort((a,b)=>overall(b)-overall(a));S.lineup[m]=sorted.slice(0,n).map(r=>r.id)}return S.lineup[m]}
-function sectionScore(r,i,m){const d=RACES[m];return overall(r)+(d.hills[i]? (r.hill-60)*.35*d.hills[i]:0)+(d.secs[i]>18?(r.sta-60)*.25:0)+(d.secs[i]<7?(r.spd-60)*.25:0)-r.fatigue*.12+(r.cond-70)*.08}
-function autoLineup(m){const pool=[...S.runners].filter(r=>!r.injured);const used=new Set();S.lineup[m]=RACES[m].secs.map((_,i)=>{const best=pool.filter(r=>!used.has(r.id)).sort((a,b)=>sectionScore(b,i,m)-sectionScore(a,i,m))[0];used.add(best.id);return best.id});save();renderLineup()}
-function renderLineup(){const m=currentRaceMonth(),d=RACES[m],lu=getLineup(m);
- $('lineupTitle').textContent=`${d.icon} ${d.name} 編成（${m}月）`;
- $('slots').innerHTML=d.secs.map((km,i)=>{const r=S.runners.find(x=>x.id===lu[i]);const label=m===1?(i<5?'往路':'復路')+' ':'';return `<button class="slot ${selSlot===i?'sel':''}" data-slot="${i}"><span>${label}${i+1}区 ${km}km ${d.hills[i]?'⛰️'.repeat(Math.min(3,d.hills[i])):''}</span><b>${r?r.name+'（総合'+overall(r)+'）':'未定'}</b></button>`}).join('');
- document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{selSlot=+b.dataset.slot;renderLineup()});
- $('lineupRoster').innerHTML='<table>'+S.runners.map(r=>runnerRow(r)).join('')+'</table>';
- document.querySelectorAll('#lineupRoster tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=S.runners.find(r=>String(r.id)===tr.dataset.id).id;const old=lu.indexOf(id);if(old>=0)lu[old]=lu[selSlot];lu[selSlot]=id;save();beep(880);renderLineup()});
-}
+function detail(id){const r=S.runners.find(x=>String(x.id)===String(id));if(!r)return;selId=r.id;
+ const list=filteredRunners();const idx=list.findIndex(x=>x.id===r.id);
+ $('detail').innerHTML=`<h2>${r.name} <span class="small">${r.year}年</span> ${lineupBadge(r)}</h2>
+ <p class="small">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> <b>${overall(r)}</b> ／ 疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)}${r.injured?' ／ 🩹故障中（あと'+r.injured+'か月）':''}</p>
+ <p><button class="skill" id="skillBtn">✨ スキル: ${r.skill}（タップで内容）</button></p>
+ <p class="small" id="skillDesc" style="display:none">${SKILL_INFO[r.skill]||''}</p>`+
+ AB.map(([k,l])=>`<div class="abline"><span class="lb">${l}</span><span class="bar"><i style="width:${r[k]}%"></i></span><span class="vl"><span class="grade ${grade(r[k])}">${grade(r[k])}</span> ${r[k]}</span></div><div class="small" style="margin:-3px 0 2px 112px">${AB_DESC[k]}</div>`).join('')+
+ `<p class="small">適性: ${r.hill>=70?'⛰️坂区間向き':r.sta>=70?'🫀長距離向き':r.spd>=70?'⚡短い区間向き':'バランス型'} ／ ランク目安 S=85+ A=75+ B=65+ C=52+</p>
+ <p><button id="prevBtn" ${idx<=0?'disabled':''}>◀ 前の選手</button> <span class="small">${idx+1} / ${list.length}</span> <button id="nextBtn" ${idx<0||idx>=list.length-1?'disabled':''}>次の選手 ▶</button></p>`;
+ $('skillBtn').onclick=()=>{const d=$('skillDesc');d.style.display=d.style.display==='none'?'block':'none'};
+ if(idx>0)$('prevBtn').onclick=()=>detail(list[idx-1].id);
+ if(idx>=0&&idx<list.length-1)$('nextBtn').onclick=()=>detail(list[idx+1].id);
+ document.querySelectorAll('#roster .rcard').forEach(c=>c.classList.toggle('sel',String(selId)===c.dataset.id))}
 $('autoBtn').onclick=()=>autoLineup(currentRaceMonth());
 $('uniBtn').onclick=()=>{S.uni=$('uniInput').value.trim()||S.uni;save();render()};
 $('resetBtn').onclick=()=>{if(confirm('最初からやり直す？')){S=newGame();save();render();help()}};
