@@ -14,7 +14,7 @@ h2{margin:0 0 8px;font-size:16px}h3{margin:10px 0 5px;font-size:13px;color:#b9cb
 .primary{background:#f5a623;color:#14232f;font-weight:800;font-size:15px;padding:10px 18px}
 .scroll{overflow:auto;min-height:0}.grade{font-weight:900}.S{color:#fde047}.A{color:#4ade80}.B{color:#4db6e2}.C{color:#dbe7f2}.D{color:#fca5a5}
 .bar{height:6px;background:#ffffff1f;border-radius:99px;overflow:hidden;flex:1}.bar i{display:block;height:100%;background:#4db6e2}
-.badge{display:inline-block;background:#f5a623;color:#14232f;font-weight:800;font-size:11px;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.badge{display:inline-block;white-space:nowrap;background:#f5a623;color:#14232f;font-weight:800;font-size:11px;border-radius:999px;padding:2px 8px;vertical-align:middle}
 .badge.off{background:#ffffff1a;color:#8fa9bf;font-weight:600}
 .skill{display:inline-block;background:#ffffff14;border-radius:999px;padding:2px 9px;font-size:12px;color:#eef4fa}
 .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.toolbar label{font-size:12px;color:#b9cbdd}
@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
 .modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center}.modal.on{display:flex}.modal .box{background:#132e49;border-radius:14px;padding:18px;max-width:640px;width:92%;max-height:92dvh;overflow:auto}
 @media(max-height:430px){header{height:38px;flex-basis:38px}main{padding:6px}.panel{padding:8px}h2{font-size:14px;margin-bottom:4px}.card{padding:6px}.rcard{padding:6px 8px}}
 
-/* v3: short landscape fit */
+/* v4: integer display, compact top rows, personal training */
 #v-home .panel{display:flex;flex-direction:column;overflow:hidden}
 #v-home .panel.scroll{overflow:auto}
 .unirow{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
@@ -43,9 +43,10 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
 .focusrow{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:6px 0 0;font-size:12px;color:#b9cbdd}
 .focusrow button{padding:4px 8px;font-size:12px;white-space:nowrap}
 #log{margin-top:4px;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.toprow{display:flex;align-items:center;gap:6px;background:#1a3a5a;border-radius:9px;padding:5px 8px;margin:4px 0;width:100%;text-align:left;color:#eef4fa}
-.toprow .nm{font-weight:800;font-size:13px;white-space:nowrap}
-.toprow .abrow{margin:0;flex-wrap:nowrap;gap:5px;font-size:11px}
+.toprow{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:'nm badge ov' 'ab ab ab';align-items:center;column-gap:6px;row-gap:1px;background:#1a3a5a;border-radius:9px;padding:4px 8px;margin:3px 0;width:100%;text-align:left;color:#eef4fa}
+.toprow .nm{grid-area:nm;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.toprow .badge{grid-area:badge}.toprow .ov{grid-area:ov;white-space:nowrap;font-size:12px}
+.toprow .abrow{grid-area:ab;margin:0;flex-wrap:nowrap;gap:5px;font-size:11px;justify-content:space-between;white-space:nowrap}
+.pbtns{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.pbtns button{padding:4px 8px;font-size:12px}.pbtns button.on{background:#f5a623;color:#14232f;font-weight:800}
 @media(max-height:500px){
  header{height:36px;flex-basis:36px;padding:2px 8px;gap:5px}header b{font-size:14px}.pill{padding:2px 7px;font-size:11px}
  nav button,#soundBtn,#fsBtn{padding:4px 9px;font-size:13px}
@@ -64,7 +65,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
 </style></head><body>
 <div id="rotate"><div><h1>📱↔️ 横画面で遊んでね</h1><p>駅伝の中継画面は横画面前提だよ。端末を横向きにしてね。</p><button onclick="document.getElementById('rotate').style.display='none'">このまま続ける</button></div></div>
 <div id="app">
-<header><b>🏃 駅伝育成 <span class="pill">v3</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
+<header><b>🏃 駅伝育成 <span class="pill">v4</span></b><span class="pill" id="hDate"></span><span class="pill" id="hFunds"></span><span class="pill" id="hRep"></span><span class="sp"></span>
 <nav><button data-v="home" class="on">ホーム</button><button data-v="roster">選手</button><button data-v="lineup">編成</button><button data-v="race">レース</button></nav>
 <button id="soundBtn">🔊</button><button id="fsBtn">⛶ 全画面</button></header>
 <main>
@@ -75,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
  <div class="focusrow">重点項目: <span id="focusBtns" style="display:flex;gap:4px"></span></div>
  <div id="log" class="small"></div>
  <div class="actions"><button class="primary" id="doBtn"></button><button id="helpBtn">遊び方</button><button id="resetBtn">最初から</button></div></div>
- <div class="panel scroll" style="flex:1"><h2>主力選手</h2><div id="topList"></div><h3>三大大会</h3><div class="small">🍂 出雲駅伝（10月・6区間）<br>🏯 全日本大学駅伝（11月・8区間）<br>🎍 箱根駅伝（1月・10区間 往路/復路）</div><h3>戦績</h3><div id="history" class="small"></div></div>
+ <div class="panel scroll" style="flex:1"><h2>主力選手</h2><div id="topList"></div><h3>三大大会</h3><div class="small">🍂出雲 10月・6区　🏯全日本 11月・8区　🎍箱根 1月・10区（往路/復路）</div><h3>戦績</h3><div id="history" class="small"></div></div>
 </section>
 <section class="view" id="v-roster"><div class="panel" style="flex:1.6;display:flex;flex-direction:column"><h2>選手一覧（タップで詳細）</h2>
 <div class="toolbar">
@@ -83,7 +84,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:4px 5px;b
 <label>編成 <select id="fLineup"><option value="all">すべて</option><option value="in">編成入り</option><option value="out">控え</option></select></label>
 <label>状態 <select id="fState"><option value="all">すべて</option><option value="ok">出場可</option><option value="inj">故障中</option><option value="tired">疲労70+</option></select></label>
 <label>並び替え <select id="sortKey"><option value="overall">総合</option><option value="spd">⚡スピード</option><option value="sta">🫀スタミナ</option><option value="hill">⛰️坂適性</option><option value="kick">🔥ラスト</option><option value="men">🧠メンタル</option><option value="year">学年</option><option value="fatigue">疲労</option><option value="cond">調子</option></select></label>
-<button id="sortDir">▼ 高い順</button><span class="small" id="rosterCount"></span></div>
+<button id="sortDir">▼ 高い順</button><span class="small" id="rosterCount"></span><span class="small" id="personalCount"></span><button id="clearPersonal">個人指示を全解除</button></div>
 <div class="scroll" id="roster"></div></div>
 <div class="panel scroll" style="flex:1" id="detail"><h2>選手詳細</h2><p class="small">選手を選んでね。</p></div></section>
 <section class="view" id="v-lineup"><div class="panel scroll" style="flex:1"><h2 id="lineupTitle"></h2><p class="small">区間をタップ→選手をタップで入替。坂区間は坂適性、長い区間はスタミナが効くよ。</p><div id="slots"></div><button id="autoBtn">✨ おすすめ編成</button></div>
@@ -105,12 +106,15 @@ const NAMES=['佐藤 翔','鈴木 陸','高橋 駿','田中 颯','伊藤 悠','�
 const TEAMS=['青嶺大学','駒沢風大学','早稲田風大学','明治風大学','中央風大学','東洋風大学','國學院風大学','順天堂風大学','帝京風大学','法政風大学','城西風大学'];
 const COLORS=['#e11d48','#2563eb','#16a34a','#f59e0b','#9333ea','#0891b2','#db2777','#65a30d','#ea580c','#4f46e5','#0d9488','#78716c'];
 let seed=7; const rnd=()=> (seed=(seed*9301+49297)%233280)/233280;
-function mkRunner(i,year){const base=42+rnd()*22+(year-1)*5;const r={id:Date.now()+i+Math.random(),name:NAMES[i%NAMES.length],year,fatigue:10+rnd()*20,cond:60+rnd()*30,injured:0,skill:['粘り腰','坂の鬼','ラストスパート','集団走の達人','雨に強い'][i%5]};AB.forEach(([k])=>r[k]=Math.round(Math.min(92,base+rnd()*18-6)));return r}
+function mkRunner(i,year){const base=42+rnd()*22+(year-1)*5;const r={id:Date.now()+i+Math.random(),name:NAMES[i%NAMES.length],year,fatigue:Math.round(10+rnd()*20),cond:Math.round(60+rnd()*30),injured:0,skill:['粘り腰','坂の鬼','ラストスパート','集団走の達人','雨に強い'][i%5]};AB.forEach(([k])=>r[k]=Math.round(Math.min(92,base+rnd()*18-6)));return r}
 function newGame(){seed=Math.floor(Math.random()*99999);return{uni:'岩手風大学',year:1,mi:0,funds:300,rep:30,menu:0,focus:'sta',runners:Array.from({length:16},(_,i)=>mkRunner(i,1+(i%4))),lineup:{},history:[],seenHelp:false}}
 let S; try{S=JSON.parse(localStorage.getItem(KEY))||newGame()}catch(e){S=newGame()}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const month=()=>MONTHS[S.mi], raceDef=()=>RACES[month()];
+const I=v=>Math.round(+v||0);
 const overall=r=>Math.round(AB.reduce((a,[k])=>a+r[k],0)/5);
+function normalize(){S.funds=I(S.funds);S.rep=I(S.rep);(S.runners||[]).forEach(r=>{AB.forEach(([k])=>r[k]=Math.max(1,Math.min(99,I(r[k]))));r.fatigue=Math.max(0,Math.min(100,I(r.fatigue)));r.cond=Math.max(0,Math.min(100,I(r.cond)));if(r.personal!==undefined&&r.personal!==null&&(r.personal<0||r.personal>=MENUS.length))r.personal=null})}
+normalize();
 const grade=v=>v>=85?'S':v>=75?'A':v>=65?'B':v>=52?'C':'D';
 const fmtT=s=>{s=Math.round(s);return Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 let sound=true,AC;function beep(f=660){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.12)}catch(e){}}
@@ -121,9 +125,10 @@ $('sortDir').onclick=()=>{F.dir*=-1;$('sortDir').textContent=F.dir<0?'▼ 高い
 $('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){alert('全画面にできない場合は端末を横向きにしてね')}};
 $('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent=sound?'🔊':'🔇'};
 function lineupMap(){const m=currentRaceMonth();const lu=getLineup(m);const map={};lu.forEach((id,i)=>map[id]=i+1);return{map,m,name:RACES[m].name}}
-function lineupBadge(r){const{map,name}=lineupMap();return map[r.id]?`<span class="badge">🎽 ${name} ${map[r.id]}区</span>`:'<span class="badge off">控え</span>'}
-function abChips(r){return '<div class="abrow">'+AB.map(([k,l])=>`<span>${l.split(' ')[0]} <span class="grade ${grade(r[k])}">${grade(r[k])}</span><b>${r[k]}</b></span>`).join('')+'</div>'}
-function runnerCard(r,extra=''){return `<button class="rcard" data-id="${r.id}"><span class="nm">${r.name}</span> <span class="small">${r.year}年</span> ${lineupBadge(r)} ${r.injured?'<span class="badge off">🩹故障中</span>':''}<span style="float:right">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> <b>${overall(r)}</b></span>${abChips(r)}<div class="small" style="margin-top:3px">疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)} ／ <span class="skill">✨${r.skill}</span>${extra}</div></button>`}
+function lineupBadge(r){const{map,name}=lineupMap();const short=name.replace('大学駅伝','').replace('駅伝','');return map[r.id]?`<span class="badge">🎽${short}${map[r.id]}区</span>`:'<span class="badge off">控え</span>'}
+function personalBadge(r){return r.personal!==null&&r.personal!==undefined?` <span class="badge">📋個人:${MENUS[r.personal][0]}</span>`:''}
+function abChips(r){return '<div class="abrow">'+AB.map(([k,l])=>`<span>${l.split(' ')[0]} <span class="grade ${grade(r[k])}">${grade(r[k])}</span><b>${I(r[k])}</b></span>`).join('')+'</div>'}
+function runnerCard(r,extra=''){return `<button class="rcard" data-id="${r.id}"><span class="nm">${r.name}</span> <span class="small">${r.year}年</span> ${lineupBadge(r)} ${r.injured?'<span class="badge off">🩹故障中</span>':''}${personalBadge(r)}<span style="float:right">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> <b>${overall(r)}</b></span>${abChips(r)}<div class="small" style="margin-top:3px">疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)} ／ <span class="skill">✨${r.skill}</span>${extra}</div></button>`}
 let F={year:0,lineup:'all',state:'all',sort:'overall',dir:-1},selId=null;
 function filteredRunners(){const{map}=lineupMap();let list=S.runners.filter(r=>
  (!F.year||r.year===F.year)&&
@@ -131,7 +136,7 @@ function filteredRunners(){const{map}=lineupMap();let list=S.runners.filter(r=>
  (F.state==='all'||(F.state==='inj'&&r.injured)||(F.state==='ok'&&!r.injured)||(F.state==='tired'&&r.fatigue>=70)));
  const val=r=>F.sort==='overall'?overall(r):r[F.sort];
  return list.sort((a,b)=>(val(a)-val(b))*F.dir)}
-function runnerRow(r,extra=''){return `<tr data-id="${r.id}"><td><b>${r.name}</b><br><span class="small">${r.year}年 ${r.injured?'🩹故障中':''}</span></td><td>総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> ${overall(r)}</td>${AB.map(([k,l])=>`<td title="${l}"><span class="grade ${grade(r[k])}">${grade(r[k])}</span>${r[k]}</td>`).join('')}<td>疲労${Math.round(r.fatigue)}<br>調子${Math.round(r.cond)}</td>${extra}</tr>`}
+function runnerRow(r,extra=''){return `<tr data-id="${r.id}"><td><b>${r.name}</b><br><span class="small">${r.year}年 ${r.injured?'🩹故障中':''}</span></td><td>総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> ${overall(r)}</td>${AB.map(([k,l])=>`<td title="${l}"><span class="grade ${grade(r[k])}">${grade(r[k])}</span>${I(r[k])}</td>`).join('')}<td>疲労${Math.round(r.fatigue)}<br>調子${Math.round(r.cond)}</td>${extra}</tr>`}
 
 function currentRaceMonth(){return raceDef()?month():(S.mi<6?10:S.mi<7?11:1)}
 function sectionScore(r,i,m){const d=RACES[m],km=d.secs[i];let sc=r.spd*.22+r.sta*.34+r.kick*.2+r.men*.24;
@@ -165,7 +170,7 @@ function renderLineup(){const m=currentRaceMonth(),d=RACES[m],lu=getLineup(m);
   else lu[selSlot]=id;
   S.lineup[m]=lu;save();beep(880);render()})}
 function render(){
- $('hDate').textContent=`${S.year}年目 ${month()}月`; $('hFunds').textContent=`💰 ${S.funds}万円`; $('hRep').textContent=`⭐ 評判 ${S.rep}`;
+ $('hDate').textContent=`${S.year}年目 ${month()}月`; $('hFunds').textContent=`💰 ${I(S.funds)}万円`; $('hRep').textContent=`⭐ 評判 ${I(S.rep)}`;
  $('uniName').textContent='🏫 '+S.uni; if(document.activeElement!==$('uniInput'))$('uniInput').value=S.uni;
  $('cal').innerHTML=MONTHS.map((m,i)=>`<div class="${i===S.mi?'now':''} ${RACES[m]?'big':''}">${m}月${RACES[m]?'<br>'+RACES[m].icon:''}</div>`).join('');
  const rd=raceDef();
@@ -175,11 +180,11 @@ function render(){
  $('focusBtns').innerHTML=AB.map(([k,l])=>`<button data-focus="${k}" style="${S.focus===k?'background:#f59e0b;color:#111':''}">${l}</button>`).join(' ');
  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{S.focus=b.dataset.focus;save();render()});
  $('doBtn').textContent=rd?`${rd.icon} ${rd.name}へ出場`:'▶ 練習を実行して翌月へ';
- $('topList').innerHTML=[...S.runners].sort((a,b)=>overall(b)-overall(a)).slice(0,5).map(r=>`<button class="toprow" data-id="${r.id}"><span class="nm">${r.name}</span><span class="small">${r.year}年</span>${lineupBadge(r)}<span style="flex:1"></span><span>総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span><b>${overall(r)}</b></span>${abChips(r)}</button>`).join('');
+ $('topList').innerHTML=[...S.runners].sort((a,b)=>overall(b)-overall(a)).slice(0,5).map(r=>`<button class="toprow" data-id="${r.id}"><span class="nm">${r.name} <span class="small">${r.year}年</span></span>${lineupBadge(r)}<span class="ov">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span><b>${overall(r)}</b></span>${abChips(r)}</button>`).join('');
  document.querySelectorAll('#topList .toprow').forEach(c=>c.onclick=()=>{show('roster');detail(c.dataset.id)});
- $('history').innerHTML=S.history.slice(-8).reverse().join('<br>')||'まだ戦績なし';
+ $('history').innerHTML=S.history.slice(-3).reverse().join('<br>')||'まだ戦績なし';
  const list=filteredRunners();
- $('rosterCount').textContent=list.length+'人';
+ $('rosterCount').textContent=list.length+'人'; const pn=S.runners.filter(r=>r.personal!==null&&r.personal!==undefined).length; $('personalCount').textContent=pn?`📋個人指示 ${pn}人`:'';
  $('roster').innerHTML=list.length?'<div class="rgrid">'+list.map(r=>runnerCard(r)).join('')+'</div>':'<p class="small">条件に合う選手がいないよ。</p>';
  document.querySelectorAll('#roster .rcard').forEach(c=>{c.classList.toggle('sel',String(selId)===c.dataset.id);c.onclick=()=>detail(c.dataset.id)});
  renderLineup();
@@ -190,32 +195,42 @@ function detail(id){const r=S.runners.find(x=>String(x.id)===String(id));if(!r)r
  <p class="small">総合 <span class="grade ${grade(overall(r))}">${grade(overall(r))}</span> <b>${overall(r)}</b> ／ 疲労 ${Math.round(r.fatigue)} ／ 調子 ${Math.round(r.cond)}${r.injured?' ／ 🩹故障中（あと'+r.injured+'か月）':''}</p>
  <p><button class="skill" id="skillBtn">✨ スキル: ${r.skill}（タップで内容）</button></p>
  <p class="small" id="skillDesc" style="display:none">${SKILL_INFO[r.skill]||''}</p>`+
- AB.map(([k,l])=>`<div class="abline"><span class="lb">${l}</span><span class="bar"><i style="width:${r[k]}%"></i></span><span class="vl"><span class="grade ${grade(r[k])}">${grade(r[k])}</span> ${r[k]}</span></div><div class="small" style="margin:-3px 0 2px 112px">${AB_DESC[k]}</div>`).join('')+
+ AB.map(([k,l])=>`<div class="abline"><span class="lb">${l}</span><span class="bar"><i style="width:${I(r[k])}%"></i></span><span class="vl"><span class="grade ${grade(r[k])}">${grade(r[k])}</span> ${I(r[k])}</span></div><div class="small" style="margin:-3px 0 2px 112px">${AB_DESC[k]}</div>`).join('')+
  `<p class="small">適性: ${r.hill>=70?'⛰️坂区間向き':r.sta>=70?'🫀長距離向き':r.spd>=70?'⚡短い区間向き':'バランス型'} ／ ランク目安 S=85+ A=75+ B=65+ C=52+</p>
- <p><button id="prevBtn" ${idx<=0?'disabled':''}>◀ 前の選手</button> <span class="small">${idx+1} / ${list.length}</span> <button id="nextBtn" ${idx<0||idx>=list.length-1?'disabled':''}>次の選手 ▶</button></p>`;
+ <h3>📋 個人練習指示（チーム練習の代わりに反映・成長1.25倍）</h3><div class="pbtns">${['チームと同じ',...MENUS.map(m=>m[0])].map((lb,i)=>`<button data-personal="${i-1}" class="${(r.personal??-1)===i-1?'on':''}">${lb}</button>`).join('')}</div>`+
+ `<p><button id="prevBtn" ${idx<=0?'disabled':''}>◀ 前の選手</button> <span class="small">${idx+1} / ${list.length}</span> <button id="nextBtn" ${idx<0||idx>=list.length-1?'disabled':''}>次の選手 ▶</button></p>`;
+ document.querySelectorAll('[data-personal]').forEach(b=>b.onclick=()=>{const v=+b.dataset.personal;r.personal=v<0?null:v;save();beep(760);render();detail(r.id)});
  $('skillBtn').onclick=()=>{const d=$('skillDesc');d.style.display=d.style.display==='none'?'block':'none'};
  if(idx>0)$('prevBtn').onclick=()=>detail(list[idx-1].id);
  if(idx>=0&&idx<list.length-1)$('nextBtn').onclick=()=>detail(list[idx+1].id);
  document.querySelectorAll('#roster .rcard').forEach(c=>c.classList.toggle('sel',String(selId)===c.dataset.id))}
+$('clearPersonal').onclick=()=>{S.runners.forEach(r=>r.personal=null);save();render();if(selId)detail(selId)};
 $('autoBtn').onclick=()=>autoLineup(currentRaceMonth());
 $('uniBtn').onclick=()=>{S.uni=$('uniInput').value.trim()||S.uni;save();render()};
 $('resetBtn').onclick=()=>{if(confirm('最初からやり直す？')){S=newGame();save();render();help()}};
 function modal(html){$('modalBox').innerHTML=html;$('modal').classList.add('on')}
 function closeModal(){$('modal').classList.remove('on')}
-function help(){modal(`<h2>🏃 遊び方</h2><p>① 4月〜9月は練習メニューと重点項目を選んで選手を育てる<br>② 10月出雲・11月全日本・1月箱根が大きな大会<br>③ 編成画面で区間ごとに選手を入替（坂区間・長距離に注意）<br>④ レースは中継画面で観戦。速度変更・区間スキップ可能<br>⑤ 順位で賞金と評判が増え、卒業と新入生で翌年へ</p><p class="small">疲労が高いと故障しやすい。休養・ケアも大事だよ。</p><button class="primary" onclick="closeModal()">はじめる</button>`);S.seenHelp=true;save()}
+function help(){modal(`<h2>🏃 遊び方</h2><p>① 4月〜9月は練習メニューと重点項目を選んで選手を育てる<br>② 10月出雲・11月全日本・1月箱根が大きな大会<br>③ 編成画面で区間ごとに選手を入替（坂区間・長距離に注意）<br>④ レースは中継画面で観戦。速度変更・区間スキップ可能<br>⑤ 選手詳細から個人練習指示も出せる（チーム練習の代わり・成長1.25倍、休養指定も可）<br>⑥ 順位で賞金と評判が増え、卒業と新入生で翌年へ</p><p class="small">疲労が高いと故障しやすい。休養・ケアも大事だよ。</p><button class="primary" onclick="closeModal()">はじめる</button>`);S.seenHelp=true;save()}
 $('helpBtn').onclick=help;
-function train(){const[name,key,pow]=MENUS[S.menu];let grew=0,inj=[];
- S.runners.forEach(r=>{if(r.injured){r.injured--;r.fatigue=Math.max(0,r.fatigue-25);return}
-  if(key==='heal'){r.fatigue=Math.max(0,r.fatigue-38);r.cond=Math.min(100,r.cond+8)}
-  else{const g=(pow*(0.5+Math.random()))/10;r[key]=Math.min(99,r[key]+g);r[S.focus]=Math.min(99,r[S.focus]+g*.6);grew+=g;r.fatigue=Math.min(100,r.fatigue+18+Math.random()*14);r.cond=Math.max(30,Math.min(100,r.cond+Math.random()*16-8));
+function train(){const[name]=MENUS[S.menu];let inj=[],personal=0;
+ S.runners.forEach(r=>{const isP=r.personal!==null&&r.personal!==undefined;if(isP)personal++;
+  const[,key,pow]=MENUS[isP?r.personal:S.menu];
+  if(r.injured){r.injured--;r.fatigue=Math.max(0,I(r.fatigue)-(key==='heal'?35:25));return}
+  if(key==='heal'){r.fatigue=Math.max(0,I(r.fatigue)-(isP?45:38));r.cond=Math.min(100,I(r.cond)+8)}
+  else{const g=pow*(0.5+Math.random())/10*(isP?1.25:1);
+   const inc=v=>Math.floor(v)+(Math.random()<v%1?1:0);
+   r[key]=Math.min(99,I(r[key])+inc(g));
+   if(S.focus!==key)r[S.focus]=Math.min(99,I(r[S.focus])+inc(g*.6));
+   r.fatigue=Math.min(100,I(r.fatigue)+Math.round(12+pow+(isP?3:0)+Math.random()*10));
+   r.cond=Math.max(30,Math.min(100,I(r.cond)+Math.round(Math.random()*16-8)));
    if(r.fatigue>82&&Math.random()<.28){r.injured=1+Math.floor(Math.random()*2);inj.push(r.name)}}});
- $('log').innerHTML=`✅ ${month()}月「${name}」実施。チーム全体が成長した。${inj.length?'🩹 故障: '+inj.join('、'):''}`;
+ $('log').innerHTML=`✅ ${month()}月「${name}」実施。チーム全体が成長した。${personal?'📋個人指示'+personal+'人反映。':''}${inj.length?'🩹 故障: '+inj.join('、'):''}`;
  beep(740);advanceMonth()}
 function advanceMonth(){if(S.mi>=MONTHS.length-1){yearEnd()}else{S.mi++;save();render()}}
 function yearEnd(){const grad=S.runners.filter(r=>r.year>=4);S.runners=S.runners.filter(r=>r.year<4);S.runners.forEach(r=>r.year++);
  const cands=[0,1,2].map(i=>mkRunner(Math.floor(Math.random()*NAMES.length),1));
- modal(`<h2>🎓 シーズン終了</h2><p>卒業: ${grad.map(r=>r.name).join('、')||'なし'}</p><p>新入生スカウト（評判 ${S.rep}）— 2人選んでね</p>`+
- cands.map((c,i)=>`<p><button data-cand="${i}">${c.name} 総合${overall(c)} ⚡${c.spd} 🫀${c.sta} ⛰️${c.hill}</button></p>`).join(''));
+ modal(`<h2>🎓 シーズン終了</h2><p>卒業: ${grad.map(r=>r.name).join('、')||'なし'}</p><p>新入生スカウト（評判 ${I(S.rep)}）— 2人選んでね</p>`+
+ cands.map((c,i)=>`<p><button data-cand="${i}">${c.name} 総合${overall(c)} ⚡${I(c.spd)} 🫀${I(c.sta)} ⛰️${I(c.hill)}</button></p>`).join(''));
  let picked=0;document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{b.disabled=true;S.runners.push(cands[+b.dataset.cand]);picked++;
   if(picked>=2){while(S.runners.length<16)S.runners.push(mkRunner(Math.floor(Math.random()*NAMES.length),1));S.year++;S.mi=0;S.lineup={};save();closeModal();render();$('log').textContent='🌸 新シーズン開始！'}})}
 // Race
@@ -243,9 +258,9 @@ function finishSection(){const i=R.sec;R.teams.forEach(t=>t.total+=t.secTimes[i]
  $('comment').innerHTML=R.log.slice(0,6).join('<br>')}
 function raceResult(st){const rank=st.findIndex(t=>t.mine)+1;const prize=Math.max(20,320-rank*28);S.funds+=prize;S.rep=Math.max(0,Math.min(100,S.rep+(13-rank)));
  S.history.push(`${S.year}年目 ${R.d.name} ${rank}位 ${fmtT(R.teams[0].total)}`);
- R.teams[0].runners.forEach(r=>{r.fatigue=Math.min(100,r.fatigue+30)});
+ R.teams[0].runners.forEach(r=>{r.fatigue=Math.min(100,I(r.fatigue)+30)});
  save();beep(1180);drawRace();
- modal(`<h2>${R.d.icon} ${R.d.name} 結果</h2><p style="font-size:22px"><b>${S.uni} ${rank}位</b> ${fmtT(R.teams[0].total)}</p><p>賞金 +${prize}万円 ／ 評判 ${S.rep}</p><table>${st.map((t,i)=>`<tr><td>${i+1}位</td><td>${t.name}</td><td>${fmtT(t.total)}</td></tr>`).join('')}</table><p><button class="primary" id="afterRace">チームに戻る</button></p>`);
+ modal(`<h2>${R.d.icon} ${R.d.name} 結果</h2><p style="font-size:22px"><b>${S.uni} ${rank}位</b> ${fmtT(R.teams[0].total)}</p><p>賞金 +${prize}万円 ／ 評判 ${I(S.rep)}</p><table>${st.map((t,i)=>`<tr><td>${i+1}位</td><td>${t.name}</td><td>${fmtT(t.total)}</td></tr>`).join('')}</table><p><button class="primary" id="afterRace">チームに戻る</button></p>`);
  $('afterRace').onclick=()=>{closeModal();R=null;advanceMonth();show('home')}}
 function drawRace(){const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
  // sky, mountains, sea, road
